@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>PocketCloset</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <h1>PocketCloset</h1>
+    <div class="topbar-actions">
+      <button id="btn-export" class="icon-btn" title="Export Backup">↓ Backup</button>
+      <label for="import-file" class="icon-btn" title="Import Backup">↑ Restore</label>
+      <input type="file" id="import-file" accept=".json" hidden />
+    </div>
+  </header>
+
+  <main id="app-content">
+    <!-- TAB 1: SHUFFLE -->
+    <section id="tab-shuffle" class="tab-panel active">
+      <div class="filter-bar">
+        <select id="shuffle-vibe-filter">
+          <option value="all">All Vibes</option>
+          <option value="casual">Casual</option>
+          <option value="work">Work / Office</option>
+          <option value="going-out">Date / Going Out</option>
+          <option value="active">Active / Gym</option>
+          <option value="rainy">Rainy / Commute</option>
+        </select>
+        <label class="toggle-chip">
+          <input type="checkbox" id="toggle-outerwear" />
+          <span>+ Layer</span>
+        </label>
+      </div>
+
+      <div class="shuffle-deck">
+        <div class="slot-card" data-slot="outerwear" id="slot-outerwear" style="display:none;">
+          <div class="slot-header">
+            <span>Outerwear</span>
+            <button class="lock-btn" data-lock="outerwear">🔓</button>
+          </div>
+          <div class="slot-preview" id="preview-outerwear">No outerwear</div>
+          <div class="slot-controls">
+            <button class="step-btn" data-step="outerwear" data-dir="-1">◀</button>
+            <span class="slot-name" id="name-outerwear">—</span>
+            <button class="step-btn" data-step="outerwear" data-dir="1">▶</button>
+          </div>
+        </div>
+
+        <div class="slot-card" data-slot="top">
+          <div class="slot-header">
+            <span>Top</span>
+            <button class="lock-btn" data-lock="top">🔓</button>
+          </div>
+          <div class="slot-preview" id="preview-top">Add tops in Closet</div>
+          <div class="slot-controls">
+            <button class="step-btn" data-step="top" data-dir="-1">◀</button>
+            <span class="slot-name" id="name-top">—</span>
+            <button class="step-btn" data-step="top" data-dir="1">▶</button>
+          </div>
+        </div>
+
+        <div class="slot-card" data-slot="bottom">
+          <div class="slot-header">
+            <span>Bottom</span>
+            <button class="lock-btn" data-lock="bottom">🔓</button>
+          </div>
+          <div class="slot-preview" id="preview-bottom">Add bottoms in Closet</div>
+          <div class="slot-controls">
+            <button class="step-btn" data-step="bottom" data-dir="-1">◀</button>
+            <span class="slot-name" id="name-bottom">—</span>
+            <button class="step-btn" data-step="bottom" data-dir="1">▶</button>
+          </div>
+        </div>
+
+        <div class="slot-card" data-slot="shoes">
+          <div class="slot-header">
+            <span>Shoes</span>
+            <button class="lock-btn" data-lock="shoes">🔓</button>
+          </div>
+          <div class="slot-preview" id="preview-shoes">Add shoes in Closet</div>
+          <div class="slot-controls">
+            <button class="step-btn" data-step="shoes" data-dir="-1">◀</button>
+            <span class="slot-name" id="name-shoes">—</span>
+            <button class="step-btn" data-step="shoes" data-dir="1">▶</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="action-bar">
+        <button id="btn-shuffle" class="primary-btn">🎲 Shuffle Fit</button>
+        <button id="btn-save-outfit" class="secondary-btn">♥ Save</button>
+        <button id="btn-wear-today" class="secondary-btn">✓ Wear</button>
+      </div>
+    </section>
+
+    <!-- TAB 2: CLOSET -->
+    <section id="tab-closet" class="tab-panel">
+      <div class="closet-header">
+        <select id="closet-category-filter">
+          <option value="all">All Pieces</option>
+          <option value="top">Tops</option>
+          <option value="bottom">Bottoms</option>
+          <option value="outerwear">Outerwear</option>
+          <option value="shoes">Shoes</option>
+        </select>
+        <button id="btn-open-add" class="primary-btn small">+ Add Piece</button>
+      </div>
+      <div id="closet-grid" class="closet-grid"></div>
+    </section>
+
+    <!-- TAB 3: SAVED OUTFITS -->
+    <section id="tab-outfits" class="tab-panel">
+      <p class="section-hint">Tap outfits to include them in your Trip Packing List.</p>
+      <div id="outfits-list" class="outfits-list"></div>
+    </section>
+
+    <!-- TAB 4: TRIP PACKING -->
+    <section id="tab-pack" class="tab-panel">
+      <div class="pack-header">
+        <h2>Trip Capsule Checklist</h2>
+        <button id="btn-clear-pack" class="icon-btn">Reset Checks</button>
+      </div>
+      <p class="section-hint" id="pack-summary">Select saved outfits in the Outfits tab to auto-build a deduplicated packing list.</p>
+      <ul id="packing-list" class="packing-list"></ul>
+    </section>
+  </main>
+
+  <!-- ADD ITEM MODAL -->
+  <div id="add-modal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Add Clothing Piece</h2>
+        <button id="btn-close-add" class="icon-btn">✕</button>
+      </div>
+
+      <label class="photo-dropzone" id="photo-dropzone">
+        <input type="file" id="item-photo-input" accept="image/*" hidden />
+        <img id="item-preview-img" class="hidden" alt="Preview" />
+        <span id="photo-placeholder">📸 Tap to take photo or upload</span>
+      </label>
+
+      <label class="checkbox-row">
+        <input type="checkbox" id="auto-remove-bg" checked />
+        <span>Auto-remove background (AI, works offline after 1st use)</span>
+      </label>
+
+      <div id="processing-status" class="status-banner hidden">Removing background...</div>
+
+      <input type="text" id="item-name" placeholder="Name (e.g., Navy Oxford Shirt)" />
+
+      <div class="form-row">
+        <select id="item-category">
+          <option value="top">Top</option>
+          <option value="bottom">Bottom</option>
+          <option value="outerwear">Outerwear</option>
+          <option value="shoes">Shoes</option>
+        </select>
+
+        <select id="item-vibe">
+          <option value="casual">Casual</option>
+          <option value="work">Work / Office</option>
+          <option value="going-out">Date / Going Out</option>
+          <option value="active">Active / Gym</option>
+          <option value="rainy">Rainy / Commute</option>
+        </select>
+      </div>
+
+      <button id="btn-save-item" class="primary-btn full-width" disabled>Save to Closet</button>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAVIGATION -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="shuffle">🎲<span>Shuffle</span></button>
+    <button class="nav-btn" data-tab="closet">👕<span>Closet</span></button>
+    <button class="nav-btn" data-tab="outfits">✨<span>Outfits</span></button>
+    <button class="nav-btn" data-tab="pack">🧳<span>Pack</span></button>
+  </nav>
+
+  <script type="module" src="db.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
