@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pocketcloset-v1';
+const CACHE_NAME = 'pocketcloset-v3';
 const ASSETS = [
   './',
   './index.html',
@@ -30,7 +30,7 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     caches.match(event.request).then((cached) => {
       return cached || fetch(event.request).then((response) => {
-        if (response.ok && (event.request.url.includes('cdn.jsdelivr.net') || event.request.url.startsWith(self.location.origin))) {
+        if (response.ok && event.request.url.startsWith(self.location.origin)) {
           const clone = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
         }
