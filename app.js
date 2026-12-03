@@ -1,5 +1,7 @@
 import { getAll, putRecord, deleteRecord, exportBackupJSON, importBackupJSON } from './db.js';
 
+const APP_VERSION = 'v5';
+
 let items = [];
 let outfits = [];
 let tripOutfitIds = new Set(JSON.parse(localStorage.getItem('tripOutfitIds') || '[]'));
@@ -13,7 +15,7 @@ const state = {
 };
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js').catch(console.error);
+  navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(console.error);
 }
 if (navigator.storage?.persist) {
   navigator.storage.persist().catch(() => {});
@@ -22,7 +24,25 @@ if (navigator.storage?.persist) {
 function setHidden(elOrId, hidden) {
   const el = typeof elOrId === 'string' ? document.getElementById(elOrId) : elOrId;
   if (!el) return;
-  el.classList.toggle('hidden', Boolean(hidden));
+  if (el.classList && typeof el.classList.toggle === 'function') {
+    el.classList.toggle('hidden', Boolean(hidden));
+  } else {
+    el.style.display = hidden ? 'none' : '';
+  }
+}
+
+function setStatusText(message, show = true) {
+  const statusEl = document.getElementById('processing-status');
+  if (!statusEl) return;
+  statusEl.textContent = message;
+  setHidden(statusEl, !show);
+}
+
+function showVersionBadge() {
+  const heading = document.querySelector('.topbar h1');
+  if (heading && !String(heading.textContent || '').includes(APP_VERSION)) {
+    heading.textContent = `PocketCloset ${APP_VERSION}`;
+  }
 }
 
 function readFileAsDataUrl(file) {
@@ -77,7 +97,7 @@ function renderShuffleDeck() {
     const previewEl = document.getElementById(`preview-${slot}`);
     const nameEl = document.getElementById(`name-${slot}`);
     const cardEl = document.getElementById(`slot-${slot}`);
-    if (cardEl) {
+    if (cardEl && cardEl.classList) {
       cardEl.classList.toggle('locked', Boolean(state.locked[slot]));
     }
 
@@ -199,6 +219,7 @@ function renderPackingList() {
 }
 
 async function init() {
+  showVersionBadge();
   try {
     items = await getAll('items');
     outfits = await getAll('outfits');
@@ -213,10 +234,10 @@ async function init() {
 
 document.querySelectorAll('.nav-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
-    document.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
-    document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
-    btn.classList.add('active');
-    document.getElementById(`tab-${btn.dataset.tab}`)?.classList.add('active');
+    document.querySelectorAll('.nav-btn').forEach((b) => b.classList?.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach((p) => p.classList?.remove('active'));
+    btn.classList?.add('active');
+    document.getElementById(`tab-${btn.dataset.tab}`)?.classList?.add('active');
   });
 });
 
@@ -267,19 +288,20 @@ document.getElementById('btn-wear-today')?.addEventListener('click', async () =>
   alert('Logged wear count for today’s fit!');
 });
 
-const addModal = document.getElementById('add-modal');
-const statusEl = document.getElementById('processing-status');
-const saveBtn = document.getElementById('btn-save-item');
+document.getElementById('btn-open-add')?.addEventListener('click', () => {
+  setHidden('add-modal', false);
+});
 
-document.getElementById('btn-open-add')?.addEventListener('click', () => setHidden(addModal, false));
-document.getElementById('btn-close-add')?.addEventListener('click', () => setHidden(addModal, true));
+document.getElementById('btn-close-add')?.addEventListener('click', () => {
+  setHidden('add-modal', true);
+});
 
 document.getElementById('item-photo-input')?.addEventListener('change', async (e) => {
   const file = e.target.files?.[0];
   if (!file) return;
+  const saveBtn = document.getElementById('btn-save-item');
   if (saveBtn) saveBtn.disabled = true;
-  if (statusEl) statusEl.textContent = 'Preparing photo...';
-  setHidden(statusEl, false);
+  setStatusText('Preparing photo...', true);
 
   try {
     state.pendingDataUrl = await prepareClothingImage(file, 600);
@@ -287,18 +309,23 @@ document.getElementById('item-photo-input')?.addEventListener('change', async (e
     if (previewImg) previewImg.src = state.pendingDataUrl;
     setHidden('item-preview-img', false);
     setHidden('photo-placeholder', true);
-    setHidden(statusEl, true);
+    setStatusText('', false);
     if (saveBtn) saveBtn.disabled = false;
   } catch (err) {
     console.error('Photo processing error:', err);
-    if (statusEl) statusEl.textContent = `Could not load photo: ${err.message || err}`;
+    const msg = err && err.message ? err.message : String(err || 'Unknown error');
+    setStatusText(`Could not load photo: ${msg}`, true);
     if (saveBtn) saveBtn.disabled = true;
   }
 });
 
-saveBtn?.addEventListener('click', async () => {
-  if (!state.pendingDataUrl) return;
-  saveBtn.disabled = true;
+document.getElementById('btn-save-item')?.addEventListener('click', async () => {
+  const saveBtn = document.getElementById('btn-save-item');
+  if (!state.pendingDataUrl) {
+    setStatusText('Please select a photo first.', true);
+    return;
+  }
+  if (saveBtn) saveBtn.disabled = true;
 
   try {
     const nameInput = document.getElementById('item-name');
@@ -321,20 +348,20 @@ saveBtn?.addEventListener('click', async () => {
     items.push(newItem);
 
     state.pendingDataUrl = null;
-    setHidden(statusEl, true);
+    setStatusText('', false);
     if (nameInput) nameInput.value = '';
     if (photoInput) photoInput.value = '';
     setHidden('item-preview-img', true);
     setHidden('photo-placeholder', false);
-    setHidden(addModal, true);
+    setHidden('add-modal', true);
 
     renderShuffleDeck();
     renderCloset();
   } catch (err) {
     console.error('Save item error:', err);
-    setHidden(statusEl, false);
-    if (statusEl) statusEl.textContent = `Save failed: ${err.message || err}`;
-    saveBtn.disabled = false;
+    const msg = err && err.message ? err.message : String(err || 'Unknown error');
+    setStatusText(`Save failed: ${msg}`, true);
+    if (saveBtn) saveBtn.disabled = false;
   }
 });
 
