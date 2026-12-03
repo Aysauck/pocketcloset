@@ -19,6 +19,12 @@ if (navigator.storage?.persist) {
   navigator.storage.persist().catch(() => {});
 }
 
+function setHidden(elOrId, hidden) {
+  const el = typeof elOrId === 'string' ? document.getElementById(elOrId) : elOrId;
+  if (!el) return;
+  el.classList.toggle('hidden', Boolean(hidden));
+}
+
 function readFileAsDataUrl(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -48,7 +54,6 @@ async function prepareClothingImage(file, maxDim = 600) {
   const ctx = canvas.getContext('2d');
   ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
-  // Preserve PNG transparency when uploading a cutout PNG; otherwise use compact JPEG
   if (file.type === 'image/png') {
     return canvas.toDataURL('image/png');
   }
@@ -56,31 +61,36 @@ async function prepareClothingImage(file, maxDim = 600) {
 }
 
 function getFilteredSlotItems(slot) {
-  const vibe = document.getElementById('shuffle-vibe-filter').value;
+  const vibe = document.getElementById('shuffle-vibe-filter')?.value || 'all';
   return items.filter((it) => it.category === slot && (vibe === 'all' || it.vibe === vibe));
 }
 
 function renderShuffleDeck() {
-  const showOuterwear = document.getElementById('toggle-outerwear').checked;
-  document.getElementById('slot-outerwear').style.display = showOuterwear ? 'block' : 'none';
+  const showOuterwear = Boolean(document.getElementById('toggle-outerwear')?.checked);
+  const outerwearSlot = document.getElementById('slot-outerwear');
+  if (outerwearSlot) {
+    outerwearSlot.style.display = showOuterwear ? 'block' : 'none';
+  }
 
   for (const slot of SLOTS) {
     const pool = getFilteredSlotItems(slot);
     const previewEl = document.getElementById(`preview-${slot}`);
     const nameEl = document.getElementById(`name-${slot}`);
     const cardEl = document.getElementById(`slot-${slot}`);
-    cardEl.classList.toggle('locked', state.locked[slot]);
+    if (cardEl) {
+      cardEl.classList.toggle('locked', Boolean(state.locked[slot]));
+    }
 
     if (!pool.length) {
-      previewEl.innerHTML = `No ${slot}s match filter`;
-      nameEl.textContent = '—';
+      if (previewEl) previewEl.innerHTML = `No ${slot}s match filter`;
+      if (nameEl) nameEl.textContent = '—';
       continue;
     }
 
     state.indices[slot] = ((state.indices[slot] % pool.length) + pool.length) % pool.length;
     const current = pool[state.indices[slot]];
-    previewEl.innerHTML = `<img src="${current.image}" alt="${current.name}" />`;
-    nameEl.textContent = `${current.name} (${current.wears || 0}×)`;
+    if (previewEl) previewEl.innerHTML = `<img src="${current.image}" alt="${current.name}" />`;
+    if (nameEl) nameEl.textContent = `${current.name} (${current.wears || 0}×)`;
   }
 }
 
@@ -100,7 +110,7 @@ function shuffleUnlocked() {
 }
 
 function getCurrentOutfitItems() {
-  const showOuterwear = document.getElementById('toggle-outerwear').checked;
+  const showOuterwear = Boolean(document.getElementById('toggle-outerwear')?.checked);
   const activeSlots = showOuterwear ? SLOTS : ['top', 'bottom', 'shoes'];
   const selected = [];
   for (const slot of activeSlots) {
@@ -111,8 +121,9 @@ function getCurrentOutfitItems() {
 }
 
 function renderCloset() {
-  const cat = document.getElementById('closet-category-filter').value;
+  const cat = document.getElementById('closet-category-filter')?.value || 'all';
   const grid = document.getElementById('closet-grid');
+  if (!grid) return;
   const filtered = items.filter((it) => cat === 'all' || it.category === cat);
 
   grid.innerHTML = filtered.length
@@ -129,6 +140,7 @@ function renderCloset() {
 
 function renderOutfits() {
   const list = document.getElementById('outfits-list');
+  if (!list) return;
   if (!outfits.length) {
     list.innerHTML = `<p class="section-hint">No saved outfits yet. Shuffle a fit and tap "♥ Save".</p>`;
     return;
@@ -154,6 +166,7 @@ function renderOutfits() {
 function renderPackingList() {
   const ul = document.getElementById('packing-list');
   const summary = document.getElementById('pack-summary');
+  if (!ul || !summary) return;
   const uniqueIds = new Set();
 
   for (const outfitId of tripOutfitIds) {
@@ -203,13 +216,13 @@ document.querySelectorAll('.nav-btn').forEach((btn) => {
     document.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
     document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
     btn.classList.add('active');
-    document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
+    document.getElementById(`tab-${btn.dataset.tab}`)?.classList.add('active');
   });
 });
 
-document.getElementById('btn-shuffle').addEventListener('click', shuffleUnlocked);
-document.getElementById('shuffle-vibe-filter').addEventListener('change', renderShuffleDeck);
-document.getElementById('toggle-outerwear').addEventListener('change', renderShuffleDeck);
+document.getElementById('btn-shuffle')?.addEventListener('click', shuffleUnlocked);
+document.getElementById('shuffle-vibe-filter')?.addEventListener('change', renderShuffleDeck);
+document.getElementById('toggle-outerwear')?.addEventListener('change', renderShuffleDeck);
 
 document.querySelectorAll('.lock-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
@@ -228,7 +241,7 @@ document.querySelectorAll('.step-btn').forEach((btn) => {
   });
 });
 
-document.getElementById('btn-save-outfit').addEventListener('click', async () => {
+document.getElementById('btn-save-outfit')?.addEventListener('click', async () => {
   const current = getCurrentOutfitItems();
   if (current.length < 2) return alert('Add at least 2 pieces to save an outfit!');
   const outfit = {
@@ -242,7 +255,7 @@ document.getElementById('btn-save-outfit').addEventListener('click', async () =>
   alert('Outfit saved!');
 });
 
-document.getElementById('btn-wear-today').addEventListener('click', async () => {
+document.getElementById('btn-wear-today')?.addEventListener('click', async () => {
   const current = getCurrentOutfitItems();
   if (!current.length) return;
   for (const piece of current) {
@@ -258,39 +271,41 @@ const addModal = document.getElementById('add-modal');
 const statusEl = document.getElementById('processing-status');
 const saveBtn = document.getElementById('btn-save-item');
 
-document.getElementById('btn-open-add').addEventListener('click', () => addModal.classList.remove('hidden'));
-document.getElementById('btn-close-add').addEventListener('click', () => addModal.classList.add('hidden'));
+document.getElementById('btn-open-add')?.addEventListener('click', () => setHidden(addModal, false));
+document.getElementById('btn-close-add')?.addEventListener('click', () => setHidden(addModal, true));
 
-document.getElementById('item-photo-input').addEventListener('change', async (e) => {
+document.getElementById('item-photo-input')?.addEventListener('change', async (e) => {
   const file = e.target.files?.[0];
   if (!file) return;
-  saveBtn.disabled = true;
-  statusEl.classList.remove('hidden');
-  statusEl.textContent = 'Preparing photo...';
+  if (saveBtn) saveBtn.disabled = true;
+  if (statusEl) statusEl.textContent = 'Preparing photo...';
+  setHidden(statusEl, false);
 
   try {
     state.pendingDataUrl = await prepareClothingImage(file, 600);
     const previewImg = document.getElementById('item-preview-img');
-    previewImg.src = state.pendingDataUrl;
-    previewImg.classList.remove('hidden');
-    document.getElementById('photo-placeholder').classList.add('hidden');
-    statusEl.classList.add('hidden');
-    saveBtn.disabled = false;
+    if (previewImg) previewImg.src = state.pendingDataUrl;
+    setHidden('item-preview-img', false);
+    setHidden('photo-placeholder', true);
+    setHidden(statusEl, true);
+    if (saveBtn) saveBtn.disabled = false;
   } catch (err) {
     console.error('Photo processing error:', err);
-    statusEl.textContent = `Could not load photo: ${err.message || err}`;
-    saveBtn.disabled = true;
+    if (statusEl) statusEl.textContent = `Could not load photo: ${err.message || err}`;
+    if (saveBtn) saveBtn.disabled = true;
   }
 });
 
-saveBtn.addEventListener('click', async () => {
+saveBtn?.addEventListener('click', async () => {
   if (!state.pendingDataUrl) return;
   saveBtn.disabled = true;
 
   try {
-    const name = document.getElementById('item-name').value.trim() || 'Untitled Piece';
-    const category = document.getElementById('item-category').value;
-    const vibe = document.getElementById('item-vibe').value;
+    const nameInput = document.getElementById('item-name');
+    const photoInput = document.getElementById('item-photo-input');
+    const name = (nameInput?.value || '').trim() || 'Untitled Piece';
+    const category = document.getElementById('item-category')?.value || 'top';
+    const vibe = document.getElementById('item-vibe')?.value || 'casual';
 
     const newItem = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -306,27 +321,27 @@ saveBtn.addEventListener('click', async () => {
     items.push(newItem);
 
     state.pendingDataUrl = null;
-    statusEl.classList.add('hidden');
-    document.getElementById('item-name').value = '';
-    document.getElementById('item-photo-input').value = '';
-    document.getElementById('item-preview-img').classList.add('hidden');
-    document.getElementById('photo-placeholder').classList.remove('hidden');
-    addModal.classList.add('hidden');
+    setHidden(statusEl, true);
+    if (nameInput) nameInput.value = '';
+    if (photoInput) photoInput.value = '';
+    setHidden('item-preview-img', true);
+    setHidden('photo-placeholder', false);
+    setHidden(addModal, true);
 
     renderShuffleDeck();
     renderCloset();
   } catch (err) {
     console.error('Save item error:', err);
-    statusEl.classList.remove('hidden');
-    statusEl.textContent = `Save failed: ${err.message || err}`;
+    setHidden(statusEl, false);
+    if (statusEl) statusEl.textContent = `Save failed: ${err.message || err}`;
     saveBtn.disabled = false;
   }
 });
 
-document.getElementById('closet-category-filter').addEventListener('change', renderCloset);
+document.getElementById('closet-category-filter')?.addEventListener('change', renderCloset);
 
-document.getElementById('closet-grid').addEventListener('click', async (e) => {
-  const delId = e.target.dataset.delItem;
+document.getElementById('closet-grid')?.addEventListener('click', async (e) => {
+  const delId = e.target.dataset?.delItem;
   if (!delId) return;
   await deleteRecord('items', delId);
   items = items.filter((i) => i.id !== delId);
@@ -336,8 +351,8 @@ document.getElementById('closet-grid').addEventListener('click', async (e) => {
   renderPackingList();
 });
 
-document.getElementById('outfits-list').addEventListener('click', async (e) => {
-  const delOutfitId = e.target.dataset.delOutfit;
+document.getElementById('outfits-list')?.addEventListener('click', async (e) => {
+  const delOutfitId = e.target.dataset?.delOutfit;
   if (delOutfitId) {
     e.stopPropagation();
     await deleteRecord('outfits', delOutfitId);
@@ -360,7 +375,7 @@ document.getElementById('outfits-list').addEventListener('click', async (e) => {
   }
 });
 
-document.getElementById('packing-list').addEventListener('click', (e) => {
+document.getElementById('packing-list')?.addEventListener('click', (e) => {
   const row = e.target.closest('[data-toggle-pack]');
   if (!row) return;
   const id = row.dataset.togglePack;
@@ -370,13 +385,13 @@ document.getElementById('packing-list').addEventListener('click', (e) => {
   renderPackingList();
 });
 
-document.getElementById('btn-clear-pack').addEventListener('click', () => {
+document.getElementById('btn-clear-pack')?.addEventListener('click', () => {
   packedItemIds.clear();
   localStorage.setItem('packedItemIds', '[]');
   renderPackingList();
 });
 
-document.getElementById('btn-export').addEventListener('click', async () => {
+document.getElementById('btn-export')?.addEventListener('click', async () => {
   const json = await exportBackupJSON();
   const blob = new Blob([json], { type: 'application/json' });
   const a = document.createElement('a');
@@ -385,7 +400,7 @@ document.getElementById('btn-export').addEventListener('click', async () => {
   a.click();
 });
 
-document.getElementById('import-file').addEventListener('change', async (e) => {
+document.getElementById('import-file')?.addEventListener('change', async (e) => {
   const file = e.target.files?.[0];
   if (!file) return;
   const text = await file.text();
