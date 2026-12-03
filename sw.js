@@ -1,12 +1,11 @@
-const CACHE_NAME = 'pocketcloset-v4';
+const CACHE_NAME = 'pocketcloset-v6';
 const ASSETS = [
   './',
   './index.html',
   './style.css',
-  './db.js',
   './app.js',
-  './manifest.json',
-  './icon.svg'
+  './db.js',
+  './manifest.json'
 ];
 
 self.addEventListener('install', (event) => {
@@ -28,14 +27,12 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      return cached || fetch(event.request).then((response) => {
-        if (response.ok && event.request.url.startsWith(self.location.origin)) {
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-        }
+    fetch(event.request)
+      .then((response) => {
+        const copy = response.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
         return response;
-      }).catch(() => cached);
-    })
+      })
+      .catch(() => caches.match(event.request))
   );
 });
