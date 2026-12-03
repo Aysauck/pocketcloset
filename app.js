@@ -19,102 +19,42 @@ if (navigator.storage?.persist) {
   navigator.storage.persist().catch(() => {});
 }
 
-// --- IMAGE PROCESSING: Resize -> AI Background Removal -> Auto-Trim -> WebP ---
-function resizeImageToBlob(file, maxDim = 800) {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => {
-      const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.round(img.width * scale);
-      canvas.height = Math.round(img.height * scale);
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      canvas.toBlob((blob) => resolve(blob), 'image/png');
-    };
-    img.src = URL.createObjectURL(file);
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error || new Error('Failed to read image file'));
+    reader.readAsDataURL(file);
   });
 }
 
-function trimTransparentBoundsAndCompress(blob) {
-  return new Promise((resolve) => {
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
     const img = new Image();
-    img.onload = () => {
-      const w = img.width;
-      const h = img.height;
-      const canvas = document.createElement('canvas');
-      canvas.width = w;
-      canvas.height = h;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0);
-
-      const { data } = ctx.getImageData(0, 0, w, h);
-      let minX = w, minY = h, maxX = 0, maxY = 0;
-      let hasOpaque = false;
-
-      for (let y = 0; y < h; y++) {
-        for (let x = 0; x < w; x++) {
-          const alpha = data[(y * w + x) * 4 + 3];
-          if (alpha > 20) {
-            hasOpaque = true;
-            if (x < minX) minX = x;
-            if (x > maxX) maxX = x;
-            if (y < minY) minY = y;
-            if (y > maxY) maxY = y;
-          }
-        }
-      }
-
-      if (!hasOpaque) {
-        resolve(canvas.toDataURL('image/webp', 0.85));
-        return;
-      }
-
-      const pad = 12;
-      const cropX = Math.max(0, minX - pad);
-      const cropY = Math.max(0, minY - pad);
-      const cropW = Math.min(w - cropX, maxX - minX + pad * 2);
-      const cropH = Math.min(h - cropY, maxY - minY + pad * 2);
-
-      const trimmed = document.createElement('canvas');
-      trimmed.width = cropW;
-      trimmed.height = cropH;
-      trimmed.getContext('2d').drawImage(canvas, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
-      resolve(trimmed.toDataURL('image/webp', 0.85));
-    };
-    img.src = URL.createObjectURL(blob);
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('Could not decode selected image'));
+    img.src = src;
   });
 }
 
-async function processUploadedPhoto(file, removeBg) {
-  const statusEl = document.getElementById('processing-status');
-  statusEl.classList.remove('hidden');
-  statusEl.textContent = 'Resizing photo...';
+async function prepareClothingImage(file, maxDim = 600) {
+  const rawUrl = await readFileAsDataUrl(file);
+  const img = await loadImage(rawUrl);
 
-  const resizedBlob = await resizeImageToBlob(file, 760);
+  const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(img.width * scale));
+  canvas.height = Math.max(1, Math.round(img.height * scale));
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
-  if (!removeBg) {
-    statusEl.classList.add('hidden');
-    return await trimTransparentBoundsAndCompress(resizedBlob);
+  // Preserve PNG transparency when uploading a cutout PNG; otherwise use compact JPEG
+  if (file.type === 'image/png') {
+    return canvas.toDataURL('image/png');
   }
-
-  try {
-    statusEl.textContent = 'Removing background (downloads model on 1st use)...';
-    const { removeBackground } = await import('https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.4.5/+esm');
-    const cutoutBlob = await removeBackground(resizedBlob, { model: 'small' });
-    statusEl.textContent = 'Trimming edges...';
-    const finalDataUrl = await trimTransparentBoundsAndCompress(cutoutBlob);
-    statusEl.classList.add('hidden');
-    return finalDataUrl;
-  } catch (err) {
-    console.warn('Background removal fallback triggered:', err);
-    statusEl.textContent = 'AI cutout unavailable offline—saved original photo.';
-    setTimeout(() => statusEl.classList.add('hidden'), 2500);
-    return await trimTransparentBoundsAndCompress(resizedBlob);
-  }
+  return canvas.toDataURL('image/jpeg', 0.82);
 }
 
-// --- SHUFFLE & RENDERING ---
 function getFilteredSlotItems(slot) {
   const vibe = document.getElementById('shuffle-vibe-filter').value;
   return items.filter((it) => it.category === slot && (vibe === 'all' || it.vibe === vibe));
@@ -245,10 +185,13 @@ function renderPackingList() {
   }).join('');
 }
 
-// --- EVENT WIRING ---
 async function init() {
-  items = await getAll('items');
-  outfits = await getAll('outfits');
+  try {
+    items = await getAll('items');
+    outfits = await getAll('outfits');
+  } catch (err) {
+    console.error('Failed to load database:', err);
+  }
   renderShuffleDeck();
   renderCloset();
   renderOutfits();
@@ -289,7 +232,7 @@ document.getElementById('btn-save-outfit').addEventListener('click', async () =>
   const current = getCurrentOutfitItems();
   if (current.length < 2) return alert('Add at least 2 pieces to save an outfit!');
   const outfit = {
-    id: crypto.randomUUID(),
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     itemIds: current.map((i) => i.id),
     createdAt: Date.now()
   };
@@ -312,54 +255,72 @@ document.getElementById('btn-wear-today').addEventListener('click', async () => 
 });
 
 const addModal = document.getElementById('add-modal');
+const statusEl = document.getElementById('processing-status');
+const saveBtn = document.getElementById('btn-save-item');
+
 document.getElementById('btn-open-add').addEventListener('click', () => addModal.classList.remove('hidden'));
 document.getElementById('btn-close-add').addEventListener('click', () => addModal.classList.add('hidden'));
 
 document.getElementById('item-photo-input').addEventListener('change', async (e) => {
   const file = e.target.files?.[0];
   if (!file) return;
-  const saveBtn = document.getElementById('btn-save-item');
   saveBtn.disabled = true;
+  statusEl.classList.remove('hidden');
+  statusEl.textContent = 'Preparing photo...';
 
-  const removeBg = document.getElementById('auto-remove-bg').checked;
-  state.pendingDataUrl = await processUploadedPhoto(file, removeBg);
-
-  const previewImg = document.getElementById('item-preview-img');
-  previewImg.src = state.pendingDataUrl;
-  previewImg.classList.remove('hidden');
-  document.getElementById('photo-placeholder').classList.add('hidden');
-  saveBtn.disabled = false;
+  try {
+    state.pendingDataUrl = await prepareClothingImage(file, 600);
+    const previewImg = document.getElementById('item-preview-img');
+    previewImg.src = state.pendingDataUrl;
+    previewImg.classList.remove('hidden');
+    document.getElementById('photo-placeholder').classList.add('hidden');
+    statusEl.classList.add('hidden');
+    saveBtn.disabled = false;
+  } catch (err) {
+    console.error('Photo processing error:', err);
+    statusEl.textContent = `Could not load photo: ${err.message || err}`;
+    saveBtn.disabled = true;
+  }
 });
 
-document.getElementById('btn-save-item').addEventListener('click', async () => {
+saveBtn.addEventListener('click', async () => {
   if (!state.pendingDataUrl) return;
-  const name = document.getElementById('item-name').value.trim() || 'Untitled Piece';
-  const category = document.getElementById('item-category').value;
-  const vibe = document.getElementById('item-vibe').value;
+  saveBtn.disabled = true;
 
-  const newItem = {
-    id: crypto.randomUUID(),
-    name,
-    category,
-    vibe,
-    image: state.pendingDataUrl,
-    wears: 0,
-    createdAt: Date.now()
-  };
+  try {
+    const name = document.getElementById('item-name').value.trim() || 'Untitled Piece';
+    const category = document.getElementById('item-category').value;
+    const vibe = document.getElementById('item-vibe').value;
 
-  await putRecord('items', newItem);
-  items.push(newItem);
+    const newItem = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      name,
+      category,
+      vibe,
+      image: state.pendingDataUrl,
+      wears: 0,
+      createdAt: Date.now()
+    };
 
-  state.pendingDataUrl = null;
-  document.getElementById('item-name').value = '';
-  document.getElementById('item-photo-input').value = '';
-  document.getElementById('item-preview-img').classList.add('hidden');
-  document.getElementById('photo-placeholder').classList.remove('hidden');
-  document.getElementById('btn-save-item').disabled = true;
-  addModal.classList.add('hidden');
+    await putRecord('items', newItem);
+    items.push(newItem);
 
-  renderShuffleDeck();
-  renderCloset();
+    state.pendingDataUrl = null;
+    statusEl.classList.add('hidden');
+    document.getElementById('item-name').value = '';
+    document.getElementById('item-photo-input').value = '';
+    document.getElementById('item-preview-img').classList.add('hidden');
+    document.getElementById('photo-placeholder').classList.remove('hidden');
+    addModal.classList.add('hidden');
+
+    renderShuffleDeck();
+    renderCloset();
+  } catch (err) {
+    console.error('Save item error:', err);
+    statusEl.classList.remove('hidden');
+    statusEl.textContent = `Save failed: ${err.message || err}`;
+    saveBtn.disabled = false;
+  }
 });
 
 document.getElementById('closet-category-filter').addEventListener('change', renderCloset);
