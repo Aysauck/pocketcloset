@@ -2,187 +2,213 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0f172a" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#F7F5F0" />
   <title>PocketCloset</title>
-  <link rel="manifest" href="manifest.json" />
-  <link rel="icon" href="icon.svg" type="image/svg+xml" />
-  <link rel="apple-touch-icon" href="icon.svg" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
   <header class="topbar">
-    <h1>PocketCloset</h1>
+    <div class="brand-wrap">
+      <h1>PocketCloset v6</h1>
+    </div>
     <div class="topbar-actions">
-      <button id="btn-export" class="icon-btn" title="Export Backup">↓ Backup</button>
-      <label for="import-file" class="icon-btn" title="Import Backup">↑ Restore</label>
-      <input type="file" id="import-file" accept=".json" hidden />
+      <button id="btn-export" class="pill-chip" title="Export Backup">↓ Backup</button>
+      <label class="pill-chip" title="Restore Backup">
+        ↑ Restore
+        <input id="import-file" type="file" accept=".json,application/json" hidden />
+      </label>
     </div>
   </header>
 
-  <main id="app-content">
-    <!-- TAB 1: SHUFFLE -->
+  <main class="app-shell">
+    <!-- TAB 1: SHUFFLE FIT (ALTA FLAT-LAY STUDIO) -->
     <section id="tab-shuffle" class="tab-panel active">
-      <div class="filter-bar">
-        <select id="shuffle-vibe-filter">
+      <div class="studio-toolbar">
+        <select id="shuffle-vibe-filter" class="studio-select" aria-label="Filter by vibe">
           <option value="all">All Vibes</option>
           <option value="casual">Casual</option>
-          <option value="work">Work / Office</option>
-          <option value="going-out">Date / Going Out</option>
-          <option value="active">Active / Gym</option>
-          <option value="rainy">Rainy / Commute</option>
+          <option value="smart">Smart Casual</option>
+          <option value="work">Work</option>
+          <option value="gym">Gym / Active</option>
+          <option value="date">Date Night</option>
         </select>
-        <label class="toggle-chip">
+
+        <label class="layer-toggle">
           <input type="checkbox" id="toggle-outerwear" />
           <span>+ Layer</span>
         </label>
       </div>
 
-      <div class="shuffle-deck">
-        <div class="slot-card" data-slot="outerwear" id="slot-outerwear" style="display:none;">
-          <div class="slot-header">
-            <span>Outerwear</span>
-            <button class="lock-btn" data-lock="outerwear">🔓</button>
-          </div>
-          <div class="slot-preview" id="preview-outerwear">No outerwear</div>
-          <div class="slot-controls">
-            <button class="step-btn" data-step="outerwear" data-dir="-1">◀</button>
-            <span class="slot-name" id="name-outerwear">—</span>
-            <button class="step-btn" data-step="outerwear" data-dir="1">▶</button>
-          </div>
+      <div class="flatlay-stage" id="flatlay-stage">
+        <!-- Optional Outerwear Layer -->
+        <div class="garment-layer layer-outerwear" id="slot-outerwear" data-slot="outerwear" style="display: none;">
+          <button class="lock-btn" data-lock="outerwear" aria-label="Lock outerwear">🔓</button>
+          <button class="step-btn prev" data-step="outerwear" data-dir="-1" aria-label="Previous outerwear">‹</button>
+          <div class="garment-preview" id="preview-outerwear"></div>
+          <button class="step-btn next" data-step="outerwear" data-dir="1" aria-label="Next outerwear">›</button>
         </div>
 
-        <div class="slot-card" data-slot="top">
-          <div class="slot-header">
-            <span>Top</span>
-            <button class="lock-btn" data-lock="top">🔓</button>
-          </div>
-          <div class="slot-preview" id="preview-top">Add tops in Closet</div>
-          <div class="slot-controls">
-            <button class="step-btn" data-step="top" data-dir="-1">◀</button>
-            <span class="slot-name" id="name-top">—</span>
-            <button class="step-btn" data-step="top" data-dir="1">▶</button>
-          </div>
+        <!-- Top -->
+        <div class="garment-layer layer-top" id="slot-top" data-slot="top">
+          <button class="lock-btn" data-lock="top" aria-label="Lock top">🔓</button>
+          <button class="step-btn prev" data-step="top" data-dir="-1" aria-label="Previous top">‹</button>
+          <div class="garment-preview" id="preview-top"></div>
+          <button class="step-btn next" data-step="top" data-dir="1" aria-label="Next top">›</button>
         </div>
 
-        <div class="slot-card" data-slot="bottom">
-          <div class="slot-header">
-            <span>Bottom</span>
-            <button class="lock-btn" data-lock="bottom">🔓</button>
-          </div>
-          <div class="slot-preview" id="preview-bottom">Add bottoms in Closet</div>
-          <div class="slot-controls">
-            <button class="step-btn" data-step="bottom" data-dir="-1">◀</button>
-            <span class="slot-name" id="name-bottom">—</span>
-            <button class="step-btn" data-step="bottom" data-dir="1">▶</button>
-          </div>
+        <!-- Bottom -->
+        <div class="garment-layer layer-bottom" id="slot-bottom" data-slot="bottom">
+          <button class="lock-btn" data-lock="bottom" aria-label="Lock bottom">🔓</button>
+          <button class="step-btn prev" data-step="bottom" data-dir="-1" aria-label="Previous bottom">‹</button>
+          <div class="garment-preview" id="preview-bottom"></div>
+          <button class="step-btn next" data-step="bottom" data-dir="1" aria-label="Next bottom">›</button>
         </div>
 
-        <div class="slot-card" data-slot="shoes">
-          <div class="slot-header">
-            <span>Shoes</span>
-            <button class="lock-btn" data-lock="shoes">🔓</button>
-          </div>
-          <div class="slot-preview" id="preview-shoes">Add shoes in Closet</div>
-          <div class="slot-controls">
-            <button class="step-btn" data-step="shoes" data-dir="-1">◀</button>
-            <span class="slot-name" id="name-shoes">—</span>
-            <button class="step-btn" data-step="shoes" data-dir="1">▶</button>
-          </div>
+        <!-- Shoes -->
+        <div class="garment-layer layer-shoes" id="slot-shoes" data-slot="shoes">
+          <button class="lock-btn" data-lock="shoes" aria-label="Lock shoes">🔓</button>
+          <button class="step-btn prev" data-step="shoes" data-dir="-1" aria-label="Previous shoes">‹</button>
+          <div class="garment-preview" id="preview-shoes"></div>
+          <button class="step-btn next" data-step="shoes" data-dir="1" aria-label="Next shoes">›</button>
         </div>
       </div>
 
-      <div class="action-bar">
-        <button id="btn-shuffle" class="primary-btn">🎲 Shuffle Fit</button>
-        <button id="btn-save-outfit" class="secondary-btn">♥ Save</button>
-        <button id="btn-wear-today" class="secondary-btn">✓ Wear</button>
+      <!-- Subtle Active Outfit Caption -->
+      <div class="outfit-caption" id="outfit-caption">
+        <span id="name-outerwear" class="caption-part" style="display:none;">—</span>
+        <span id="name-top" class="caption-part">—</span>
+        <span class="caption-dot">·</span>
+        <span id="name-bottom" class="caption-part">—</span>
+        <span class="caption-dot">·</span>
+        <span id="name-shoes" class="caption-part">—</span>
+      </div>
+
+      <!-- Floating Editorial Action Pill -->
+      <div class="floating-dock">
+        <button id="btn-shuffle" class="dock-btn primary">
+          <span class="dock-icon">⇄</span>
+          <span>Shuffle Fit</span>
+        </button>
+        <button id="btn-save-outfit" class="dock-btn">
+          <span class="dock-icon">♥</span>
+          <span>Save</span>
+        </button>
+        <button id="btn-wear-today" class="dock-btn">
+          <span class="dock-icon">✓</span>
+          <span>Wear</span>
+        </button>
       </div>
     </section>
 
     <!-- TAB 2: CLOSET -->
     <section id="tab-closet" class="tab-panel">
-      <div class="closet-header">
-        <select id="closet-category-filter">
+      <div class="section-header">
+        <select id="closet-category-filter" class="studio-select" aria-label="Filter closet category">
           <option value="all">All Pieces</option>
+          <option value="outerwear">Outerwear</option>
           <option value="top">Tops</option>
           <option value="bottom">Bottoms</option>
-          <option value="outerwear">Outerwear</option>
           <option value="shoes">Shoes</option>
         </select>
-        <button id="btn-open-add" class="primary-btn small">+ Add Piece</button>
+        <button id="btn-open-add" class="add-piece-btn">+ Add Piece</button>
       </div>
+
       <div id="closet-grid" class="closet-grid"></div>
     </section>
 
     <!-- TAB 3: SAVED OUTFITS -->
     <section id="tab-outfits" class="tab-panel">
-      <p class="section-hint">Tap outfits to include them in your Trip Packing List.</p>
+      <div class="section-header">
+        <h2>Saved Outfits</h2>
+        <span class="subtle-note">Tap an outfit to select for Trip Pack</span>
+      </div>
       <div id="outfits-list" class="outfits-list"></div>
     </section>
 
-    <!-- TAB 4: TRIP PACKING -->
+    <!-- TAB 4: PACKING LIST -->
     <section id="tab-pack" class="tab-panel">
-      <div class="pack-header">
-        <h2>Trip Capsule Checklist</h2>
-        <button id="btn-clear-pack" class="icon-btn">Reset Checks</button>
+      <div class="section-header">
+        <h2>Trip Pack</h2>
+        <button id="btn-clear-pack" class="pill-chip">Uncheck All</button>
       </div>
-      <p class="section-hint" id="pack-summary">Select saved outfits in the Outfits tab to auto-build a deduplicated packing list.</p>
+      <p id="pack-summary" class="pack-summary">Select saved outfits in the Outfits tab to auto-build a deduplicated packing list.</p>
       <ul id="packing-list" class="packing-list"></ul>
     </section>
   </main>
 
-  <!-- ADD ITEM MODAL -->
-  <div id="add-modal" class="modal hidden">
+  <!-- ADD PIECE MODAL -->
+  <div id="add-modal" class="modal-backdrop hidden">
     <div class="modal-card">
-      <div class="modal-header">
-        <h2>Add Clothing Piece</h2>
-        <button id="btn-close-add" class="icon-btn">✕</button>
+      <div class="modal-head">
+        <h3>Add Clothing Piece</h3>
+        <button id="btn-close-add" class="close-modal-btn" aria-label="Close modal">✕</button>
       </div>
 
-      <label class="photo-dropzone" id="photo-dropzone">
-        <input type="file" id="item-photo-input" accept="image/*" hidden />
+      <label class="photo-dropzone" for="item-photo-input">
         <img id="item-preview-img" class="hidden" alt="Preview" />
-        <span id="photo-placeholder">📸 Tap to take photo or upload</span>
+        <div id="photo-placeholder" class="photo-placeholder">
+          <span class="plus-circle">+</span>
+          <span>Tap to pick or snap a garment photo</span>
+        </div>
+        <input id="item-photo-input" type="file" accept="image/*" hidden />
       </label>
 
-      <p class="section-hint">Tip: Cut out photos beforehand with your phone or cutout app, then pick the image here.</p>
+      <div id="processing-status" class="status-banner hidden"></div>
 
-      <div id="processing-status" class="status-banner hidden">Preparing photo...</div>
-
-      <input type="text" id="item-name" placeholder="Name (e.g., Navy Oxford Shirt)" />
-
-      <div class="form-row">
-        <select id="item-category">
-          <option value="top">Top</option>
-          <option value="bottom">Bottom</option>
-          <option value="outerwear">Outerwear</option>
-          <option value="shoes">Shoes</option>
-        </select>
-
-        <select id="item-vibe">
-          <option value="casual">Casual</option>
-          <option value="work">Work / Office</option>
-          <option value="going-out">Date / Going Out</option>
-          <option value="active">Active / Gym</option>
-          <option value="rainy">Rainy / Commute</option>
-        </select>
+      <div class="form-group">
+        <label for="item-name">Piece Name</label>
+        <input id="item-name" type="text" placeholder="e.g. Olive Linen Overshirt" />
       </div>
 
-      <button id="btn-save-item" class="primary-btn full-width" disabled>Save to Closet</button>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="item-category">Category</label>
+          <select id="item-category">
+            <option value="top">Top</option>
+            <option value="bottom">Bottom</option>
+            <option value="shoes">Shoes</option>
+            <option value="outerwear">Outerwear</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="item-vibe">Vibe</label>
+          <select id="item-vibe">
+            <option value="casual">Casual</option>
+            <option value="smart">Smart Casual</option>
+            <option value="work">Work</option>
+            <option value="gym">Gym / Active</option>
+            <option value="date">Date Night</option>
+          </select>
+        </div>
+      </div>
+
+      <button id="btn-save-item" class="save-item-btn" disabled>Save to Closet</button>
     </div>
   </div>
 
   <!-- BOTTOM NAVIGATION -->
   <nav class="bottom-nav">
-    <button class="nav-btn active" data-tab="shuffle">🎲<span>Shuffle</span></button>
-    <button class="nav-btn" data-tab="closet">👕<span>Closet</span></button>
-    <button class="nav-btn" data-tab="outfits">✨<span>Outfits</span></button>
-    <button class="nav-btn" data-tab="pack">🧳<span>Pack</span></button>
+    <button class="nav-btn active" data-tab="shuffle">
+      <span class="nav-icon">⚄</span>
+      <span>Shuffle</span>
+    </button>
+    <button class="nav-btn" data-tab="closet">
+      <span class="nav-icon">👕</span>
+      <span>Closet</span>
+    </button>
+    <button class="nav-btn" data-tab="outfits">
+      <span class="nav-icon">✦</span>
+      <span>Outfits</span>
+    </button>
+    <button class="nav-btn" data-tab="pack">
+      <span class="nav-icon">🧳</span>
+      <span>Pack</span>
+    </button>
   </nav>
 
-  <script type="module" src="db.js"></script>
-  <script type="module" src="app.js"></script>
+  <script type="module" src="./app.js"></script>
 </body>
 </html>
