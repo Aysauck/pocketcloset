@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pocketcloset-v16';
+const CACHE_NAME = 'pocketcloset-v17';
 const ASSETS = [
   './',
   './index.html',
