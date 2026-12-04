@@ -1,6 +1,6 @@
 import { getAll, putRecord, deleteRecord, exportBackupJSON, importBackupJSON } from './db.js';
 
-const APP_VERSION = 'v16';
+const APP_VERSION = 'v17';
 const BG_REMOVAL_ESM_URL = 'https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm';
 
 const LOCK_ICON_SVG = `
@@ -300,6 +300,7 @@ function renderSlotRowHtml({ slotKey, roleLabel, piece, emptyLabel, canRemove = 
 function renderShuffleDeck() {
   const showLayers = Boolean(document.getElementById('toggle-outerwear')?.checked);
   const showAccessory = Boolean(document.getElementById('toggle-accessory')?.checked);
+  const hasExtras = showLayers || showAccessory;
 
   if (showLayers && !state.layerIds.length) {
     state.layerCounter += 1;
@@ -321,8 +322,12 @@ function renderShuffleDeck() {
   const bottomPiece = getSlotPiece('bottom', 'bottom');
   const shoesPiece = getSlotPiece('shoes', 'shoes');
 
+  const boardEl = document.getElementById('collage-board');
+  const leftEl = document.getElementById('collage-left');
   const topEl = document.getElementById('collage-top');
   const bottomEl = document.getElementById('collage-bottom');
+  const coreShoesEl = document.getElementById('collage-core-shoes');
+
   if (topEl) topEl.innerHTML = renderPieceHtml(topPiece, 'No top');
   if (bottomEl) bottomEl.innerHTML = renderPieceHtml(bottomPiece, 'No bottom');
 
@@ -351,35 +356,51 @@ function renderShuffleDeck() {
       });
     });
   }
-  leftSlots.push({
-    slotKey: 'shoes',
-    roleLabel: 'Shoes',
-    piece: shoesPiece,
-    emptyLabel: 'No shoes',
-    canRemove: false,
-    slotKind: ''
-  });
 
-  const leftEl = document.getElementById('collage-left');
-  const boardEl = document.getElementById('collage-board');
-  if (boardEl) {
-    boardEl.classList.toggle('compact-left', leftSlots.length >= 3);
-  }
-  if (leftEl) {
-    leftEl.innerHTML = leftSlots
-      .map((s) => `<div class="collage-piece collage-side">${renderPieceHtml(s.piece, s.emptyLabel)}</div>`)
-      .join('');
+  if (!hasExtras) {
+    boardEl?.classList?.add('core-only');
+    boardEl?.classList?.remove('compact-left');
+    setHidden(leftEl, true);
+    if (leftEl) leftEl.innerHTML = '';
+    setHidden(coreShoesEl, false);
+    if (coreShoesEl) coreShoesEl.innerHTML = renderPieceHtml(shoesPiece, 'No shoes');
+  } else {
+    boardEl?.classList?.remove('core-only');
+    leftSlots.push({
+      slotKey: 'shoes',
+      roleLabel: 'Shoes',
+      piece: shoesPiece,
+      emptyLabel: 'No shoes',
+      canRemove: false,
+      slotKind: ''
+    });
+    boardEl?.classList?.toggle('compact-left', leftSlots.length >= 3);
+    setHidden(leftEl, false);
+    if (leftEl) {
+      leftEl.innerHTML = leftSlots
+        .map((s) => `<div class="collage-piece collage-side">${renderPieceHtml(s.piece, s.emptyLabel)}</div>`)
+        .join('');
+    }
+    setHidden(coreShoesEl, true);
+    if (coreShoesEl) coreShoesEl.innerHTML = '';
   }
 
   const listEl = document.getElementById('slot-control-list');
   if (listEl) {
-    const rowsHtml = [
-      renderSlotRowHtml({ slotKey: 'top', roleLabel: 'Top', piece: topPiece, emptyLabel: 'No top' }),
-      renderSlotRowHtml({ slotKey: 'bottom', roleLabel: 'Bottom', piece: bottomPiece, emptyLabel: 'No bottom' }),
-      ...leftSlots.map((s) => renderSlotRowHtml(s))
+    const rows = [
+      { slotKey: 'top', roleLabel: 'Top', piece: topPiece, emptyLabel: 'No top' },
+      { slotKey: 'bottom', roleLabel: 'Bottom', piece: bottomPiece, emptyLabel: 'No bottom' }
     ];
 
-    if (showLayers || showAccessory) {
+    if (!hasExtras) {
+      rows.push({ slotKey: 'shoes', roleLabel: 'Shoes', piece: shoesPiece, emptyLabel: 'No shoes' });
+    } else {
+      rows.push(...leftSlots);
+    }
+
+    const rowsHtml = rows.map((r) => renderSlotRowHtml(r));
+
+    if (hasExtras) {
       const addBtns = [];
       if (showLayers) {
         addBtns.push(`
