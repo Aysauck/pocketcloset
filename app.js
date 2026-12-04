@@ -1,17 +1,21 @@
 import { getAll, putRecord, deleteRecord, exportBackupJSON, importBackupJSON } from './db.js';
 
-const APP_VERSION = 'v10';
+const APP_VERSION = 'v11';
+const BG_REMOVAL_ESM_URL = 'https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm';
 
 let items = [];
 let outfits = [];
 let tripOutfitIds = new Set(JSON.parse(localStorage.getItem('tripOutfitIds') || '[]'));
 let packedItemIds = new Set(JSON.parse(localStorage.getItem('packedItemIds') || '[]'));
+let removeBgModulePromise = null;
 
 const SLOTS = ['outerwear', 'top', 'bottom', 'shoes'];
 const state = {
   indices: { outerwear: 0, top: 0, bottom: 0, shoes: 0 },
   locked: { outerwear: false, top: false, bottom: false, shoes: false },
-  pendingDataUrl: null
+  pendingDataUrl: null,
+  originalPreparedDataUrl: null,
+  isProcessingBg: false
 };
 
 if ('serviceWorker' in navigator) {
@@ -36,6 +40,28 @@ function setStatusText(message, show = true) {
   if (!statusEl) return;
   statusEl.textContent = message;
   setHidden(statusEl, !show);
+}
+
+function updateModalActionStates() {
+  const saveBtn = document.getElementById('btn-save-item');
+  const removeBgBtn = document.getElementById('btn-remove-bg');
+  const keepOrigBtn = document.getElementById('btn-keep-original');
+
+  if (saveBtn) {
+    saveBtn.disabled = !state.pendingDataUrl || state.isProcessingBg;
+  }
+  if (removeBgBtn) {
+    removeBgBtn.disabled = !state.originalPreparedDataUrl || state.isProcessingBg;
+  }
+  if (keepOrigBtn) {
+    const canRevert = Boolean(
+      state.originalPreparedDataUrl &&
+      state.pendingDataUrl &&
+      state.pendingDataUrl !== state.originalPreparedDataUrl &&
+      !state.isProcessingBg
+    );
+    keepOrigBtn.disabled = !canRevert;
+  }
 }
 
 function showVersionBadge() {
@@ -63,6 +89,46 @@ function loadImage(src) {
   });
 }
 
+function blobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error || new Error('Could not read processed image'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+function hasAlphaTransparency(img) {
+  const sampleSize = 96;
+  const scale = Math.min(1, sampleSize / Math.max(img.width || 1, img.height || 1));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(img.width * scale));
+  canvas.height = Math.max(1, Math.round(img.height * scale));
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+  const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  let transparentPixels = 0;
+  const totalPixels = canvas.width * canvas.height;
+
+  for (let i = 3; i < data.length; i += 4) {
+    if (data[i] < 245) transparentPixels += 1;
+  }
+
+  return transparentPixels / Math.max(1, totalPixels) > 0.02;
+}
+
+async function resizeDataUrlToPng(dataUrl, maxDim = 600) {
+  const img = await loadImage(dataUrl);
+  const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(img.width * scale));
+  canvas.height = Math.max(1, Math.round(img.height * scale));
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/png');
+}
+
 async function prepareClothingImage(file, maxDim = 600) {
   const rawUrl = await readFileAsDataUrl(file);
   const img = await loadImage(rawUrl);
@@ -74,10 +140,59 @@ async function prepareClothingImage(file, maxDim = 600) {
   const ctx = canvas.getContext('2d');
   ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
-  if (file.type === 'image/png') {
-    return canvas.toDataURL('image/png');
+  const alreadyTransparent = file.type === 'image/png' && hasAlphaTransparency(img);
+  const dataUrl = file.type === 'image/png'
+    ? canvas.toDataURL('image/png')
+    : canvas.toDataURL('image/jpeg', 0.82);
+
+  return { dataUrl, alreadyTransparent };
+}
+
+async function getRemoveBackgroundFn() {
+  if (!removeBgModulePromise) {
+    removeBgModulePromise = import(BG_REMOVAL_ESM_URL);
   }
-  return canvas.toDataURL('image/jpeg', 0.82);
+  const mod = await removeBgModulePromise;
+  const fn = mod.removeBackground || mod.default;
+  if (typeof fn !== 'function') {
+    throw new Error('Background removal library did not export removeBackground');
+  }
+  return fn;
+}
+
+async function runBackgroundRemoval(sourceDataUrl) {
+  state.isProcessingBg = true;
+  updateModalActionStates();
+  setStatusText('Loading AI cutout model (first run may download ~40–80 MB)...', true);
+
+  try {
+    const removeBg = await getRemoveBackgroundFn();
+    const cutoutBlob = await removeBg(sourceDataUrl, {
+      model: 'isnet_quint8',
+      output: { format: 'image/png', quality: 0.9 },
+      progress: (key, current, total) => {
+        if (total > 0) {
+          const pct = Math.min(100, Math.round((current / total) * 100));
+          setStatusText(`Preparing AI cutout (${key}): ${pct}%`, true);
+        }
+      }
+    });
+
+    const cutoutUrl = await blobToDataUrl(cutoutBlob);
+    const resizedPng = await resizeDataUrlToPng(cutoutUrl, 600);
+    state.pendingDataUrl = resizedPng;
+
+    const previewImg = document.getElementById('item-preview-img');
+    if (previewImg) previewImg.src = state.pendingDataUrl;
+
+    setStatusText('Background removed — PNG cutout ready!', true);
+  } catch (err) {
+    console.error('Background removal failed:', err);
+    setStatusText(`Auto BG removal skipped (${err?.message || 'error'}). Original photo kept.`, true);
+  } finally {
+    state.isProcessingBg = false;
+    updateModalActionStates();
+  }
 }
 
 function getFilteredSlotItems(slot) {
@@ -267,6 +382,21 @@ function attachSwipeGestures() {
   });
 }
 
+function resetAddModalState() {
+  const nameInput = document.getElementById('item-name');
+  const photoInput = document.getElementById('item-photo-input');
+  state.pendingDataUrl = null;
+  state.originalPreparedDataUrl = null;
+  state.isProcessingBg = false;
+  if (nameInput) nameInput.value = '';
+  if (photoInput) photoInput.value = '';
+  setHidden('item-preview-img', true);
+  setHidden('photo-placeholder', false);
+  setHidden('bg-actions', true);
+  setStatusText('', false);
+  updateModalActionStates();
+}
+
 async function init() {
   showVersionBadge();
   attachSwipeGestures();
@@ -339,6 +469,7 @@ document.getElementById('btn-wear-today')?.addEventListener('click', async () =>
 });
 
 document.getElementById('btn-open-add')?.addEventListener('click', () => {
+  resetAddModalState();
   setHidden('add-modal', false);
 });
 
@@ -349,37 +480,62 @@ document.getElementById('btn-close-add')?.addEventListener('click', () => {
 document.getElementById('item-photo-input')?.addEventListener('change', async (e) => {
   const file = e.target.files?.[0];
   if (!file) return;
-  const saveBtn = document.getElementById('btn-save-item');
-  if (saveBtn) saveBtn.disabled = true;
+  state.isProcessingBg = true;
+  updateModalActionStates();
   setStatusText('Preparing photo...', true);
 
   try {
-    state.pendingDataUrl = await prepareClothingImage(file, 600);
+    const { dataUrl, alreadyTransparent } = await prepareClothingImage(file, 600);
+    state.originalPreparedDataUrl = dataUrl;
+    state.pendingDataUrl = dataUrl;
+
     const previewImg = document.getElementById('item-preview-img');
     if (previewImg) previewImg.src = state.pendingDataUrl;
     setHidden('item-preview-img', false);
     setHidden('photo-placeholder', true);
-    setStatusText('', false);
-    if (saveBtn) saveBtn.disabled = false;
+    setHidden('bg-actions', false);
+
+    if (alreadyTransparent) {
+      state.isProcessingBg = false;
+      updateModalActionStates();
+      setStatusText('Transparent PNG detected — kept existing cutout.', true);
+      return;
+    }
+
+    await runBackgroundRemoval(dataUrl);
   } catch (err) {
     console.error('Photo processing error:', err);
     const msg = err && err.message ? err.message : String(err || 'Unknown error');
+    state.isProcessingBg = false;
+    updateModalActionStates();
     setStatusText(`Could not load photo: ${msg}`, true);
-    if (saveBtn) saveBtn.disabled = true;
   }
 });
 
+document.getElementById('btn-remove-bg')?.addEventListener('click', async () => {
+  if (!state.originalPreparedDataUrl || state.isProcessingBg) return;
+  await runBackgroundRemoval(state.originalPreparedDataUrl);
+});
+
+document.getElementById('btn-keep-original')?.addEventListener('click', () => {
+  if (!state.originalPreparedDataUrl || state.isProcessingBg) return;
+  state.pendingDataUrl = state.originalPreparedDataUrl;
+  const previewImg = document.getElementById('item-preview-img');
+  if (previewImg) previewImg.src = state.pendingDataUrl;
+  setStatusText('Reverted to original prepared photo.', true);
+  updateModalActionStates();
+});
+
 document.getElementById('btn-save-item')?.addEventListener('click', async () => {
-  const saveBtn = document.getElementById('btn-save-item');
-  if (!state.pendingDataUrl) {
+  if (!state.pendingDataUrl || state.isProcessingBg) {
     setStatusText('Please select a photo first.', true);
     return;
   }
-  if (saveBtn) saveBtn.disabled = true;
+  state.isProcessingBg = true;
+  updateModalActionStates();
 
   try {
     const nameInput = document.getElementById('item-name');
-    const photoInput = document.getElementById('item-photo-input');
     const name = (nameInput?.value || '').trim() || 'Untitled Piece';
     const category = document.getElementById('item-category')?.value || 'top';
     const vibe = document.getElementById('item-vibe')?.value || 'casual';
@@ -397,12 +553,7 @@ document.getElementById('btn-save-item')?.addEventListener('click', async () => 
     await putRecord('items', newItem);
     items.push(newItem);
 
-    state.pendingDataUrl = null;
-    setStatusText('', false);
-    if (nameInput) nameInput.value = '';
-    if (photoInput) photoInput.value = '';
-    setHidden('item-preview-img', true);
-    setHidden('photo-placeholder', false);
+    resetAddModalState();
     setHidden('add-modal', true);
 
     renderShuffleDeck();
@@ -411,7 +562,8 @@ document.getElementById('btn-save-item')?.addEventListener('click', async () => 
     console.error('Save item error:', err);
     const msg = err && err.message ? err.message : String(err || 'Unknown error');
     setStatusText(`Save failed: ${msg}`, true);
-    if (saveBtn) saveBtn.disabled = false;
+    state.isProcessingBg = false;
+    updateModalActionStates();
   }
 });
 
