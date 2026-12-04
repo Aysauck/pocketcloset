@@ -11,10 +11,10 @@
 <body>
   <header class="topbar">
     <div class="brand-wrap">
-      <h1>PocketCloset v6</h1>
+      <h1>PocketCloset v11</h1>
     </div>
     <div class="topbar-actions">
-      <button id="btn-export" class="pill-chip" title="Export Backup">↓ Backup</button>
+      <button type="button" id="btn-export" class="pill-chip" title="Export Backup">↓ Backup</button>
       <label class="pill-chip" title="Restore Backup">
         ↑ Restore
         <input id="import-file" type="file" accept=".json,application/json" hidden />
@@ -44,34 +44,34 @@
       <div class="flatlay-stage" id="flatlay-stage">
         <!-- Optional Outerwear Layer -->
         <div class="garment-layer layer-outerwear" id="slot-outerwear" data-slot="outerwear" style="display: none;">
-          <button class="lock-btn" data-lock="outerwear" aria-label="Lock outerwear">🔓</button>
-          <button class="step-btn prev" data-step="outerwear" data-dir="-1" aria-label="Previous outerwear">‹</button>
+          <button type="button" class="lock-btn" data-lock="outerwear" aria-label="Lock outerwear">🔓</button>
+          <button type="button" class="step-btn prev" data-step="outerwear" data-dir="-1" aria-label="Previous outerwear">‹</button>
           <div class="garment-preview" id="preview-outerwear"></div>
-          <button class="step-btn next" data-step="outerwear" data-dir="1" aria-label="Next outerwear">›</button>
+          <button type="button" class="step-btn next" data-step="outerwear" data-dir="1" aria-label="Next outerwear">›</button>
         </div>
 
         <!-- Top -->
         <div class="garment-layer layer-top" id="slot-top" data-slot="top">
-          <button class="lock-btn" data-lock="top" aria-label="Lock top">🔓</button>
-          <button class="step-btn prev" data-step="top" data-dir="-1" aria-label="Previous top">‹</button>
+          <button type="button" class="lock-btn" data-lock="top" aria-label="Lock top">🔓</button>
+          <button type="button" class="step-btn prev" data-step="top" data-dir="-1" aria-label="Previous top">‹</button>
           <div class="garment-preview" id="preview-top"></div>
-          <button class="step-btn next" data-step="top" data-dir="1" aria-label="Next top">›</button>
+          <button type="button" class="step-btn next" data-step="top" data-dir="1" aria-label="Next top">›</button>
         </div>
 
         <!-- Bottom -->
         <div class="garment-layer layer-bottom" id="slot-bottom" data-slot="bottom">
-          <button class="lock-btn" data-lock="bottom" aria-label="Lock bottom">🔓</button>
-          <button class="step-btn prev" data-step="bottom" data-dir="-1" aria-label="Previous bottom">‹</button>
+          <button type="button" class="lock-btn" data-lock="bottom" aria-label="Lock bottom">🔓</button>
+          <button type="button" class="step-btn prev" data-step="bottom" data-dir="-1" aria-label="Previous bottom">‹</button>
           <div class="garment-preview" id="preview-bottom"></div>
-          <button class="step-btn next" data-step="bottom" data-dir="1" aria-label="Next bottom">›</button>
+          <button type="button" class="step-btn next" data-step="bottom" data-dir="1" aria-label="Next bottom">›</button>
         </div>
 
         <!-- Shoes -->
         <div class="garment-layer layer-shoes" id="slot-shoes" data-slot="shoes">
-          <button class="lock-btn" data-lock="shoes" aria-label="Lock shoes">🔓</button>
-          <button class="step-btn prev" data-step="shoes" data-dir="-1" aria-label="Previous shoes">‹</button>
+          <button type="button" class="lock-btn" data-lock="shoes" aria-label="Lock shoes">🔓</button>
+          <button type="button" class="step-btn prev" data-step="shoes" data-dir="-1" aria-label="Previous shoes">‹</button>
           <div class="garment-preview" id="preview-shoes"></div>
-          <button class="step-btn next" data-step="shoes" data-dir="1" aria-label="Next shoes">›</button>
+          <button type="button" class="step-btn next" data-step="shoes" data-dir="1" aria-label="Next shoes">›</button>
         </div>
       </div>
 
@@ -87,15 +87,15 @@
 
       <!-- Floating Editorial Action Pill -->
       <div class="floating-dock">
-        <button id="btn-shuffle" class="dock-btn primary">
+        <button type="button" id="btn-shuffle" class="dock-btn primary">
           <span class="dock-icon">⇄</span>
           <span>Shuffle Fit</span>
         </button>
-        <button id="btn-save-outfit" class="dock-btn">
+        <button type="button" id="btn-save-outfit" class="dock-btn">
           <span class="dock-icon">♥</span>
           <span>Save</span>
         </button>
-        <button id="btn-wear-today" class="dock-btn">
+        <button type="button" id="btn-wear-today" class="dock-btn">
           <span class="dock-icon">✓</span>
           <span>Wear</span>
         </button>
@@ -112,7 +112,7 @@
           <option value="bottom">Bottoms</option>
           <option value="shoes">Shoes</option>
         </select>
-        <button id="btn-open-add" class="add-piece-btn">+ Add Piece</button>
+        <button type="button" id="btn-open-add" class="add-piece-btn">+ Add Piece</button>
       </div>
 
       <div id="closet-grid" class="closet-grid"></div>
@@ -131,7 +131,7 @@
     <section id="tab-pack" class="tab-panel">
       <div class="section-header">
         <h2>Trip Pack</h2>
-        <button id="btn-clear-pack" class="pill-chip">Uncheck All</button>
+        <button type="button" id="btn-clear-pack" class="pill-chip">Uncheck All</button>
       </div>
       <p id="pack-summary" class="pack-summary">Select saved outfits in the Outfits tab to auto-build a deduplicated packing list.</p>
       <ul id="packing-list" class="packing-list"></ul>
@@ -143,7 +143,7 @@
     <div class="modal-card">
       <div class="modal-head">
         <h3>Add Clothing Piece</h3>
-        <button id="btn-close-add" class="close-modal-btn" aria-label="Close modal">✕</button>
+        <button type="button" id="btn-close-add" class="close-modal-btn" aria-label="Close modal">✕</button>
       </div>
 
       <label class="photo-dropzone" for="item-photo-input">
@@ -154,6 +154,11 @@
         </div>
         <input id="item-photo-input" type="file" accept="image/*" hidden />
       </label>
+
+      <div id="bg-actions" class="bg-actions hidden">
+        <button type="button" id="btn-remove-bg" class="pill-chip">✦ Remove BG</button>
+        <button type="button" id="btn-keep-original" class="pill-chip">↩ Keep Original</button>
+      </div>
 
       <div id="processing-status" class="status-banner hidden"></div>
 
@@ -185,25 +190,25 @@
         </div>
       </div>
 
-      <button id="btn-save-item" class="save-item-btn" disabled>Save to Closet</button>
+      <button type="button" id="btn-save-item" class="save-item-btn" disabled>Save to Closet</button>
     </div>
   </div>
 
   <!-- BOTTOM NAVIGATION -->
   <nav class="bottom-nav">
-    <button class="nav-btn active" data-tab="shuffle">
+    <button type="button" class="nav-btn active" data-tab="shuffle">
       <span class="nav-icon">⚄</span>
       <span>Shuffle</span>
     </button>
-    <button class="nav-btn" data-tab="closet">
+    <button type="button" class="nav-btn" data-tab="closet">
       <span class="nav-icon">👕</span>
       <span>Closet</span>
     </button>
-    <button class="nav-btn" data-tab="outfits">
+    <button type="button" class="nav-btn" data-tab="outfits">
       <span class="nav-icon">✦</span>
       <span>Outfits</span>
     </button>
-    <button class="nav-btn" data-tab="pack">
+    <button type="button" class="nav-btn" data-tab="pack">
       <span class="nav-icon">🧳</span>
       <span>Pack</span>
     </button>
