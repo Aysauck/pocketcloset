@@ -11,7 +11,7 @@
 <body>
   <header class="topbar">
     <div class="brand-wrap">
-      <h1>PocketCloset v12</h1>
+      <h1>PocketCloset v14</h1>
     </div>
     <div class="topbar-actions">
       <button type="button" id="btn-export" class="pill-chip" title="Export Backup">
@@ -50,19 +50,9 @@
           </label>
           <label class="layer-toggle">
             <input type="checkbox" id="toggle-accessory" />
-            <span>Accessory</span>
+            <span>Accs</span>
           </label>
         </div>
-      </div>
-
-      <div id="layer-controls" class="layer-controls hidden">
-        <span class="subtle-note">Side-by-side layers active</span>
-        <button type="button" id="btn-add-layer" class="pill-chip">
-          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-          <span>Add Layer</span>
-        </button>
       </div>
 
       <div class="flatlay-stage" id="flatlay-stage">
@@ -104,23 +94,8 @@
           </div>
         </div>
 
-        <!-- Side Layer Column (Outerwear / Extra Layers) -->
-        <div id="side-layers" class="side-layers hidden"></div>
-      </div>
-
-      <!-- Optional Separate Accessory Slot -->
-      <div id="accessory-tray" class="accessory-tray hidden">
-        <div class="garment-layer layer-accessory" id="slot-accessory" data-slot-key="accessory" data-category="accessory">
-          <span class="slot-tag">Accessory</span>
-          <button type="button" class="lock-btn" data-lock-key="accessory" aria-label="Lock accessory" title="Lock piece"></button>
-          <button type="button" class="step-btn prev" data-step-key="accessory" data-dir="-1" aria-label="Previous accessory">
-            <svg class="ui-icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
-          </button>
-          <div class="garment-preview" id="preview-accessory"></div>
-          <button type="button" class="step-btn next" data-step-key="accessory" data-dir="1" aria-label="Next accessory">
-            <svg class="ui-icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
-          </button>
-        </div>
+        <!-- Side Rail (Outerwear Layers, Accessories & Compact Add Actions) -->
+        <div id="side-rail" class="side-rail hidden"></div>
       </div>
 
       <!-- Subtle Active Outfit Caption -->
