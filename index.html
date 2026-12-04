@@ -11,7 +11,7 @@
 <body>
   <header class="topbar">
     <div class="brand-wrap">
-      <h1>PocketCloset v14</h1>
+      <h1>PocketCloset v16</h1>
     </div>
     <div class="topbar-actions">
       <button type="button" id="btn-export" class="pill-chip" title="Export Backup">
@@ -31,7 +31,7 @@
   </header>
 
   <main class="app-shell">
-    <!-- TAB 1: SHUFFLE FIT (ALTA FLAT-LAY STUDIO) -->
+    <!-- TAB 1: SHUFFLE FIT (COLLAGE + UNIFIED LIST CONTROLS) -->
     <section id="tab-shuffle" class="tab-panel active">
       <div class="studio-toolbar">
         <select id="shuffle-vibe-filter" class="studio-select" aria-label="Filter by vibe">
@@ -55,53 +55,19 @@
         </div>
       </div>
 
-      <div class="flatlay-stage" id="flatlay-stage">
-        <div id="core-stack" class="core-stack">
-          <!-- Top -->
-          <div class="garment-layer layer-top" id="slot-top" data-slot-key="top" data-category="top">
-            <button type="button" class="lock-btn" data-lock-key="top" aria-label="Lock top" title="Lock piece"></button>
-            <button type="button" class="step-btn prev" data-step-key="top" data-dir="-1" aria-label="Previous top">
-              <svg class="ui-icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
-            </button>
-            <div class="garment-preview" id="preview-top"></div>
-            <button type="button" class="step-btn next" data-step-key="top" data-dir="1" aria-label="Next top">
-              <svg class="ui-icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
-            </button>
-          </div>
-
-          <!-- Bottom -->
-          <div class="garment-layer layer-bottom" id="slot-bottom" data-slot-key="bottom" data-category="bottom">
-            <button type="button" class="lock-btn" data-lock-key="bottom" aria-label="Lock bottom" title="Lock piece"></button>
-            <button type="button" class="step-btn prev" data-step-key="bottom" data-dir="-1" aria-label="Previous bottom">
-              <svg class="ui-icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
-            </button>
-            <div class="garment-preview" id="preview-bottom"></div>
-            <button type="button" class="step-btn next" data-step-key="bottom" data-dir="1" aria-label="Next bottom">
-              <svg class="ui-icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
-            </button>
-          </div>
-
-          <!-- Shoes -->
-          <div class="garment-layer layer-shoes" id="slot-shoes" data-slot-key="shoes" data-category="shoes">
-            <button type="button" class="lock-btn" data-lock-key="shoes" aria-label="Lock shoes" title="Lock piece"></button>
-            <button type="button" class="step-btn prev" data-step-key="shoes" data-dir="-1" aria-label="Previous shoes">
-              <svg class="ui-icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
-            </button>
-            <div class="garment-preview" id="preview-shoes"></div>
-            <button type="button" class="step-btn next" data-step-key="shoes" data-dir="1" aria-label="Next shoes">
-              <svg class="ui-icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
-            </button>
-          </div>
+      <!-- TWO-COLUMN DOTTED FLAT-LAY COLLAGE -->
+      <div class="collage-board" id="collage-board">
+        <div id="collage-left" class="collage-left"></div>
+        <div id="collage-right" class="collage-right">
+          <div class="collage-piece collage-top" id="collage-top"></div>
+          <div class="collage-piece collage-bottom" id="collage-bottom"></div>
         </div>
-
-        <!-- Side Rail (Outerwear Layers, Accessories & Compact Add Actions) -->
-        <div id="side-rail" class="side-rail hidden"></div>
       </div>
 
-      <!-- Subtle Active Outfit Caption -->
-      <div class="outfit-caption" id="outfit-caption"></div>
+      <!-- UNIFIED SLOT LIST (NAME + PREV / NEXT + LOCK) -->
+      <div id="slot-control-list" class="slot-control-list"></div>
 
-      <!-- Floating Editorial Action Pill -->
+      <!-- FLOATING ACTION DOCK -->
       <div class="floating-dock">
         <button type="button" id="btn-shuffle" class="dock-btn primary">
           <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
