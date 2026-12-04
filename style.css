@@ -176,7 +176,7 @@ body {
   margin: 0;
 }
 
-/* TWO-COLUMN DOTTED FLAT-LAY COLLAGE */
+/* FLAT-LAY COLLAGE */
 .collage-board {
   display: grid;
   grid-template-columns: 0.92fr 1.08fr;
@@ -189,6 +189,26 @@ body {
   background-color: #FAF8F4;
   background-image: radial-gradient(rgba(24, 24, 27, 0.14) 1px, transparent 1px);
   background-size: 13px 13px;
+}
+
+.collage-board.core-only {
+  grid-template-columns: 1fr;
+}
+
+.collage-board.core-only .collage-right {
+  width: 100%;
+}
+
+.collage-board.core-only .collage-top {
+  height: 92px;
+}
+
+.collage-board.core-only .collage-bottom {
+  height: 112px;
+}
+
+.collage-board.core-only .collage-core-shoes {
+  height: 62px;
 }
 
 .collage-left {
