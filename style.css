@@ -31,6 +31,40 @@ body {
   display: none !important;
 }
 
+/* UNIFORM THEME-MATCHED SVG ICONS */
+.ui-icon {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.85;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
+.ui-icon-sm {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
+.ui-icon-lg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
 /* TOP HEADER */
 .topbar {
   position: sticky;
@@ -40,7 +74,7 @@ body {
   align-items: center;
   justify-content: space-between;
   padding: 12px 16px 8px;
-  background: rgba(247, 245, 240, 0.9);
+  background: rgba(247, 245, 240, 0.92);
   backdrop-filter: blur(12px);
 }
 
@@ -69,7 +103,7 @@ body {
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
 }
 
 .pill-chip:active {
@@ -85,7 +119,7 @@ body {
 .app-shell {
   max-width: 520px;
   margin: 0 auto;
-  padding: 4px 14px 92px;
+  padding: 4px 14px 96px;
 }
 
 .tab-panel {
@@ -102,7 +136,14 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 4px;
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+
+.toolbar-toggles {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .studio-select {
@@ -124,8 +165,8 @@ body {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: 999px;
-  padding: 6px 12px;
-  font-size: 0.8rem;
+  padding: 6px 11px;
+  font-size: 0.78rem;
   font-weight: 600;
   color: var(--ink-primary);
   cursor: pointer;
@@ -136,16 +177,88 @@ body {
   margin: 0;
 }
 
-/* ALTA SEAMLESS FLAT-LAY STAGE */
+.layer-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 2px 0 8px;
+  padding: 6px 10px;
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+}
+
+/* ALTA SEAMLESS FLAT-LAY STAGE (ADAPTIVE SIDE-BY-SIDE LAYERS) */
 .flatlay-stage {
   position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 0 4px;
+  min-height: 390px;
+  user-select: none;
+  transition: gap 0.2s ease;
+}
+
+.core-stack {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 6px 0 4px;
-  min-height: 410px;
-  user-select: none;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.side-layers {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex: 0 1 44%;
+  min-width: 132px;
+  padding-left: 8px;
+  border-left: 1px dashed rgba(24, 24, 27, 0.12);
+}
+
+.side-layer-card {
+  position: relative;
+  width: 100%;
+  background: rgba(255, 255, 255, 0.45);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  padding: 6px 4px;
+}
+
+.side-layer-card .garment-preview {
+  width: 100%;
+  height: 112px;
+}
+
+.remove-layer-btn {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  z-index: 8;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: 50%;
+  background: var(--bg-surface);
+  color: var(--ink-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.remove-layer-btn:hover {
+  color: var(--ink-primary);
+  background: var(--bg-pill);
 }
 
 .garment-layer {
@@ -157,48 +270,51 @@ body {
   touch-action: pan-y;
 }
 
-/* Tight Head-to-Toe Vertical Overlap */
-.layer-outerwear {
-  z-index: 4;
-  margin-bottom: -36px;
-  transform: translateX(34px);
+.layer-bottom {
+  margin-top: -16px;
+  z-index: 2;
 }
 
 .layer-top {
   z-index: 3;
 }
 
-.layer-bottom {
-  z-index: 2;
-  margin-top: -16px;
-}
-
 .layer-shoes {
-  z-index: 4;
   margin-top: -18px;
+  z-index: 4;
 }
 
 .garment-preview {
-  width: 215px;
-  height: 152px;
+  width: 205px;
+  height: 146px;
   display: flex;
   align-items: center;
   justify-content: center;
   text-align: center;
+  transition: width 0.2s ease, height 0.2s ease;
+}
+
+.flatlay-stage.has-side-layers .garment-preview {
+  width: 148px;
+  height: 118px;
 }
 
 .layer-bottom .garment-preview {
-  height: 176px;
+  height: 170px;
+}
+
+.flatlay-stage.has-side-layers .layer-bottom .garment-preview {
+  height: 136px;
 }
 
 .layer-shoes .garment-preview {
-  width: 170px;
-  height: 94px;
+  width: 164px;
+  height: 90px;
 }
 
-.layer-outerwear .garment-preview {
-  width: 195px;
-  height: 144px;
+.flatlay-stage.has-side-layers .layer-shoes .garment-preview {
+  width: 124px;
+  height: 74px;
 }
 
 .garment-preview img {
@@ -217,12 +333,41 @@ body {
 
 .empty-slot-pill {
   border: 1px dashed rgba(24, 24, 27, 0.18);
-  background: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.6);
   color: var(--ink-muted);
   border-radius: 999px;
-  padding: 8px 14px;
-  font-size: 0.76rem;
+  padding: 6px 12px;
+  font-size: 0.72rem;
   font-weight: 500;
+}
+
+/* SEPARATE ACCESSORY TRAY */
+.accessory-tray {
+  margin: 4px auto 6px;
+  padding: 6px 10px;
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px;
+}
+
+.layer-accessory {
+  min-height: 82px;
+}
+
+.layer-accessory .garment-preview {
+  width: 150px;
+  height: 78px;
+}
+
+.slot-tag {
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  font-size: 0.66rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-secondary);
 }
 
 /* Minimal Edge Chevrons & Lock Pill */
@@ -230,13 +375,11 @@ body {
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
   border: none;
   background: transparent;
   color: var(--ink-muted);
-  font-size: 1.5rem;
-  line-height: 1;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -252,33 +395,33 @@ body {
 }
 
 .step-btn.prev {
-  left: 6px;
+  left: 2px;
 }
 
 .step-btn.next {
-  right: 6px;
+  right: 2px;
 }
 
 .lock-btn {
   position: absolute;
-  top: 6px;
-  left: 10px;
+  top: 4px;
+  left: 4px;
+  z-index: 6;
   border: 1px solid transparent;
-  background: rgba(255, 255, 255, 0.65);
+  background: rgba(255, 255, 255, 0.75);
+  color: var(--ink-secondary);
   border-radius: 999px;
-  width: 28px;
-  height: 28px;
-  font-size: 0.78rem;
-  display: flex;
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  opacity: 0.72;
-  transition: opacity 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
 }
 
 .garment-layer.locked .lock-btn {
-  opacity: 1;
+  color: var(--ink-primary);
   background: var(--bg-surface);
   border-color: var(--border-subtle);
   box-shadow: 0 2px 8px rgba(24, 24, 27, 0.08);
@@ -287,9 +430,9 @@ body {
 /* SUBTLE OUTFIT CAPTION */
 .outfit-caption {
   text-align: center;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   color: var(--ink-secondary);
-  margin: 4px auto 12px;
+  margin: 6px auto 12px;
   padding: 0 8px;
   white-space: nowrap;
   overflow: hidden;
@@ -312,7 +455,7 @@ body {
   border-radius: 999px;
   padding: 6px;
   box-shadow: var(--shadow-soft);
-  max-width: 340px;
+  max-width: 348px;
   margin: 0 auto;
 }
 
@@ -435,9 +578,6 @@ body {
   border-radius: 50%;
   background: var(--bg-pill);
   color: var(--ink-secondary);
-  font-size: 0.72rem;
-  font-weight: 600;
-  line-height: 1;
   cursor: pointer;
   pointer-events: auto;
   display: inline-flex;
@@ -476,13 +616,14 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 8px;
+  flex-wrap: wrap;
   padding: 6px 0 10px;
 }
 
 .outfit-thumbs img {
-  width: 64px;
-  height: 76px;
+  width: 60px;
+  height: 72px;
   object-fit: contain;
   mix-blend-mode: multiply;
 }
@@ -614,6 +755,9 @@ body {
   width: 30px;
   height: 30px;
   border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
 }
 
@@ -730,7 +874,7 @@ body {
   z-index: 30;
   display: flex;
   justify-content: space-around;
-  background: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(12px);
   border-top: 1px solid var(--border-subtle);
   padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
@@ -743,15 +887,22 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: 3px;
   font-size: 0.72rem;
   font-weight: 600;
   cursor: pointer;
   padding: 4px 12px;
+  transition: color 0.15s ease;
 }
 
 .nav-icon {
-  font-size: 1.05rem;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.85;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .nav-btn.active {
