@@ -1,6 +1,6 @@
 import { getAll, putRecord, deleteRecord, exportBackupJSON, importBackupJSON } from './db.js';
 
-const APP_VERSION = 'v14';
+const APP_VERSION = 'v16';
 const BG_REMOVAL_ESM_URL = 'https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm';
 
 const LOCK_ICON_SVG = `
@@ -29,14 +29,14 @@ const PLUS_ICON_SVG = `
   </svg>
 `;
 
-const CHEVRON_PREV_SVG = `
-  <svg class="ui-icon-lg" viewBox="0 0 24 24" aria-hidden="true">
+const PREV_ICON_SVG = `
+  <svg class="ui-icon-md" viewBox="0 0 24 24" aria-hidden="true">
     <path d="m15 6-6 6 6 6" />
   </svg>
 `;
 
-const CHEVRON_NEXT_SVG = `
-  <svg class="ui-icon-lg" viewBox="0 0 24 24" aria-hidden="true">
+const NEXT_ICON_SVG = `
+  <svg class="ui-icon-md" viewBox="0 0 24 24" aria-hidden="true">
     <path d="m9 6 6 6-6 6" />
   </svg>
 `;
@@ -254,171 +254,153 @@ function getFilteredCategoryItems(category) {
   return items.filter((it) => it.category === category && (vibe === 'all' || it.vibe === vibe));
 }
 
-function renderSingleSlot(slotKey, category) {
+function getSlotPiece(slotKey, category) {
   const pool = getFilteredCategoryItems(category);
-  const previewEl = document.getElementById(`preview-${slotKey}`);
-  const layerEl = document.getElementById(`slot-${slotKey}`);
-  const lockBtn = document.querySelector(`[data-lock-key="${slotKey}"]`);
-
-  const isLocked = Boolean(state.locked[slotKey]);
-  if (layerEl && layerEl.classList) {
-    layerEl.classList.toggle('locked', isLocked);
-  }
-  if (lockBtn) {
-    lockBtn.innerHTML = isLocked ? LOCK_ICON_SVG : UNLOCK_ICON_SVG;
-  }
-
-  if (!pool.length) {
-    if (previewEl) {
-      const label = category === 'accessory' ? 'No accessory' : `No ${category}`;
-      previewEl.innerHTML = `<span class="empty-slot-pill">${label}</span>`;
-    }
-    return null;
-  }
-
+  if (!pool.length) return null;
   state.indices[slotKey] = (((state.indices[slotKey] || 0) % pool.length) + pool.length) % pool.length;
-  const current = pool[state.indices[slotKey]];
-  if (previewEl) {
-    previewEl.innerHTML = `<img src="${current.image}" alt="${current.name}" />`;
-  }
-  return current;
+  return pool[state.indices[slotKey]];
 }
 
-function renderSideRail(showLayers, showAccessory) {
-  const stageEl = document.getElementById('flatlay-stage');
-  const railEl = document.getElementById('side-rail');
-
-  const hasAnySide = showLayers || showAccessory;
-
-  if (!hasAnySide) {
-    stageEl?.classList?.remove('has-side-rail');
-    setHidden(railEl, true);
-    if (railEl) railEl.innerHTML = '';
-    return [];
+function renderPieceHtml(piece, emptyLabel) {
+  if (!piece) {
+    return `<span class="collage-empty">${emptyLabel}</span>`;
   }
+  return `<img src="${piece.image}" alt="${piece.name}" />`;
+}
 
-  if (showLayers && !state.layerIds.length) {
-    state.layerCounter += 1;
-    const firstLayerId = `outerwear_${state.layerCounter}`;
-    state.layerIds.push(firstLayerId);
-    state.indices[firstLayerId] = 0;
-    state.locked[firstLayerId] = false;
-  }
-
-  if (showAccessory && !state.accessoryIds.length) {
-    state.accessoryCounter += 1;
-    const firstAccId = `accessory_${state.accessoryCounter}`;
-    state.accessoryIds.push(firstAccId);
-    state.indices[firstAccId] = 0;
-    state.locked[firstAccId] = false;
-  }
-
-  stageEl?.classList?.add('has-side-rail');
-  setHidden(railEl, false);
-
-  const cardsHtml = [];
-
-  if (showLayers) {
-    state.layerIds.forEach((layerKey, idx) => {
-      cardsHtml.push(`
-        <div class="garment-layer side-slot-card" id="slot-${layerKey}" data-slot-key="${layerKey}" data-category="outerwear">
-          <button type="button" class="lock-btn" data-lock-key="${layerKey}" aria-label="Lock layer ${idx + 1}" title="Lock layer"></button>
-          <button type="button" class="remove-slot-btn" data-remove-slot="${layerKey}" data-slot-kind="layer" aria-label="Remove layer ${idx + 1}" title="Remove layer">
+function renderSlotRowHtml({ slotKey, roleLabel, piece, emptyLabel, canRemove = false, slotKind = '' }) {
+  const isLocked = Boolean(state.locked[slotKey]);
+  return `
+    <div class="slot-row" data-slot-key="${slotKey}">
+      <div class="slot-row-info">
+        <span class="slot-role">${roleLabel}</span>
+        <span class="slot-piece-name ${piece ? '' : 'empty'}">${piece ? piece.name : emptyLabel}</span>
+        ${piece ? `<span class="slot-wear-count">${piece.wears || 0}×</span>` : ''}
+      </div>
+      <div class="slot-row-actions">
+        <button type="button" class="row-mini-btn ${isLocked ? 'locked' : ''}" data-lock-key="${slotKey}" aria-label="Lock ${roleLabel}" title="Lock piece">
+          ${isLocked ? LOCK_ICON_SVG : UNLOCK_ICON_SVG}
+        </button>
+        <button type="button" class="row-mini-btn" data-step-key="${slotKey}" data-dir="-1" aria-label="Previous ${roleLabel}" title="Previous">
+          ${PREV_ICON_SVG}
+        </button>
+        <button type="button" class="row-mini-btn" data-step-key="${slotKey}" data-dir="1" aria-label="Next ${roleLabel}" title="Next">
+          ${NEXT_ICON_SVG}
+        </button>
+        ${canRemove ? `
+          <button type="button" class="row-mini-btn" data-remove-slot="${slotKey}" data-slot-kind="${slotKind}" aria-label="Remove ${roleLabel}" title="Remove slot">
             ${CLOSE_ICON_SVG}
           </button>
-          <button type="button" class="step-btn prev" data-step-key="${layerKey}" data-dir="-1" aria-label="Previous layer">
-            ${CHEVRON_PREV_SVG}
-          </button>
-          <div class="garment-preview" id="preview-${layerKey}"></div>
-          <button type="button" class="step-btn next" data-step-key="${layerKey}" data-dir="1" aria-label="Next layer">
-            ${CHEVRON_NEXT_SVG}
-          </button>
-        </div>
-      `);
-    });
-  }
-
-  if (showAccessory) {
-    state.accessoryIds.forEach((accKey, idx) => {
-      cardsHtml.push(`
-        <div class="garment-layer side-slot-card" id="slot-${accKey}" data-slot-key="${accKey}" data-category="accessory">
-          <button type="button" class="lock-btn" data-lock-key="${accKey}" aria-label="Lock accessory ${idx + 1}" title="Lock accessory"></button>
-          <button type="button" class="remove-slot-btn" data-remove-slot="${accKey}" data-slot-kind="accessory" aria-label="Remove accessory ${idx + 1}" title="Remove accessory">
-            ${CLOSE_ICON_SVG}
-          </button>
-          <button type="button" class="step-btn prev" data-step-key="${accKey}" data-dir="-1" aria-label="Previous accessory">
-            ${CHEVRON_PREV_SVG}
-          </button>
-          <div class="garment-preview" id="preview-${accKey}"></div>
-          <button type="button" class="step-btn next" data-step-key="${accKey}" data-dir="1" aria-label="Next accessory">
-            ${CHEVRON_NEXT_SVG}
-          </button>
-        </div>
-      `);
-    });
-  }
-
-  const inlineAddButtons = [];
-  if (showLayers) {
-    inlineAddButtons.push(`
-      <button type="button" class="pill-chip side-add-btn" data-inline-add="layer">
-        ${PLUS_ICON_SVG}
-        <span>Layer</span>
-      </button>
-    `);
-  }
-  if (showAccessory) {
-    inlineAddButtons.push(`
-      <button type="button" class="pill-chip side-add-btn" data-inline-add="accessory">
-        ${PLUS_ICON_SVG}
-        <span>Accessory</span>
-      </button>
-    `);
-  }
-
-  if (inlineAddButtons.length) {
-    cardsHtml.push(`<div class="side-rail-actions">${inlineAddButtons.join('')}</div>`);
-  }
-
-  if (railEl) {
-    railEl.innerHTML = cardsHtml.join('');
-  }
-
-  const activeSidePieces = [];
-  if (showLayers) {
-    for (const layerKey of state.layerIds) {
-      const piece = renderSingleSlot(layerKey, 'outerwear');
-      if (piece) activeSidePieces.push(piece);
-    }
-  }
-  if (showAccessory) {
-    for (const accKey of state.accessoryIds) {
-      const piece = renderSingleSlot(accKey, 'accessory');
-      if (piece) activeSidePieces.push(piece);
-    }
-  }
-
-  return activeSidePieces;
+        ` : ''}
+      </div>
+    </div>
+  `;
 }
 
 function renderShuffleDeck() {
   const showLayers = Boolean(document.getElementById('toggle-outerwear')?.checked);
   const showAccessory = Boolean(document.getElementById('toggle-accessory')?.checked);
 
-  const captionParts = [];
-  for (const slot of CORE_SLOTS) {
-    const piece = renderSingleSlot(slot, slot);
-    captionParts.push(piece ? `${piece.name} (${piece.wears || 0}×)` : `No ${slot}`);
+  if (showLayers && !state.layerIds.length) {
+    state.layerCounter += 1;
+    const id = `outerwear_${state.layerCounter}`;
+    state.layerIds.push(id);
+    state.indices[id] = 0;
+    state.locked[id] = false;
   }
 
-  const sidePieces = renderSideRail(showLayers, showAccessory);
-  for (const piece of sidePieces) {
-    captionParts.push(`${piece.name} (${piece.wears || 0}×)`);
+  if (showAccessory && !state.accessoryIds.length) {
+    state.accessoryCounter += 1;
+    const id = `accessory_${state.accessoryCounter}`;
+    state.accessoryIds.push(id);
+    state.indices[id] = 0;
+    state.locked[id] = false;
   }
 
-  const captionEl = document.getElementById('outfit-caption');
-  if (captionEl) {
-    captionEl.innerHTML = captionParts.join(' <span class="caption-dot">·</span> ');
+  const topPiece = getSlotPiece('top', 'top');
+  const bottomPiece = getSlotPiece('bottom', 'bottom');
+  const shoesPiece = getSlotPiece('shoes', 'shoes');
+
+  const topEl = document.getElementById('collage-top');
+  const bottomEl = document.getElementById('collage-bottom');
+  if (topEl) topEl.innerHTML = renderPieceHtml(topPiece, 'No top');
+  if (bottomEl) bottomEl.innerHTML = renderPieceHtml(bottomPiece, 'No bottom');
+
+  const leftSlots = [];
+  if (showLayers) {
+    state.layerIds.forEach((id, idx) => {
+      leftSlots.push({
+        slotKey: id,
+        roleLabel: state.layerIds.length > 1 ? `Layer ${idx + 1}` : 'Layer',
+        piece: getSlotPiece(id, 'outerwear'),
+        emptyLabel: 'No outerwear',
+        canRemove: true,
+        slotKind: 'layer'
+      });
+    });
+  }
+  if (showAccessory) {
+    state.accessoryIds.forEach((id, idx) => {
+      leftSlots.push({
+        slotKey: id,
+        roleLabel: state.accessoryIds.length > 1 ? `Acc ${idx + 1}` : 'Acc',
+        piece: getSlotPiece(id, 'accessory'),
+        emptyLabel: 'No accessory',
+        canRemove: true,
+        slotKind: 'accessory'
+      });
+    });
+  }
+  leftSlots.push({
+    slotKey: 'shoes',
+    roleLabel: 'Shoes',
+    piece: shoesPiece,
+    emptyLabel: 'No shoes',
+    canRemove: false,
+    slotKind: ''
+  });
+
+  const leftEl = document.getElementById('collage-left');
+  const boardEl = document.getElementById('collage-board');
+  if (boardEl) {
+    boardEl.classList.toggle('compact-left', leftSlots.length >= 3);
+  }
+  if (leftEl) {
+    leftEl.innerHTML = leftSlots
+      .map((s) => `<div class="collage-piece collage-side">${renderPieceHtml(s.piece, s.emptyLabel)}</div>`)
+      .join('');
+  }
+
+  const listEl = document.getElementById('slot-control-list');
+  if (listEl) {
+    const rowsHtml = [
+      renderSlotRowHtml({ slotKey: 'top', roleLabel: 'Top', piece: topPiece, emptyLabel: 'No top' }),
+      renderSlotRowHtml({ slotKey: 'bottom', roleLabel: 'Bottom', piece: bottomPiece, emptyLabel: 'No bottom' }),
+      ...leftSlots.map((s) => renderSlotRowHtml(s))
+    ];
+
+    if (showLayers || showAccessory) {
+      const addBtns = [];
+      if (showLayers) {
+        addBtns.push(`
+          <button type="button" class="pill-chip slot-add-pill" data-inline-add="layer">
+            ${PLUS_ICON_SVG}
+            <span>Add Layer</span>
+          </button>
+        `);
+      }
+      if (showAccessory) {
+        addBtns.push(`
+          <button type="button" class="pill-chip slot-add-pill" data-inline-add="accessory">
+            ${PLUS_ICON_SVG}
+            <span>Add Accessory</span>
+          </button>
+        `);
+      }
+      rowsHtml.push(`<div class="slot-list-add-row">${addBtns.join('')}</div>`);
+    }
+
+    listEl.innerHTML = rowsHtml.join('');
   }
 }
 
@@ -457,30 +439,21 @@ function getCurrentOutfitItems() {
   const selected = [];
 
   for (const slot of CORE_SLOTS) {
-    const pool = getFilteredCategoryItems(slot);
-    if (pool.length) {
-      const idx = ((state.indices[slot] || 0) % pool.length + pool.length) % pool.length;
-      selected.push(pool[idx]);
-    }
+    const piece = getSlotPiece(slot, slot);
+    if (piece) selected.push(piece);
   }
 
   if (showLayers) {
-    const pool = getFilteredCategoryItems('outerwear');
-    if (pool.length) {
-      for (const layerKey of state.layerIds) {
-        const idx = ((state.indices[layerKey] || 0) % pool.length + pool.length) % pool.length;
-        selected.push(pool[idx]);
-      }
+    for (const layerKey of state.layerIds) {
+      const piece = getSlotPiece(layerKey, 'outerwear');
+      if (piece) selected.push(piece);
     }
   }
 
   if (showAccessory) {
-    const pool = getFilteredCategoryItems('accessory');
-    if (pool.length) {
-      for (const accKey of state.accessoryIds) {
-        const idx = ((state.indices[accKey] || 0) % pool.length + pool.length) % pool.length;
-        selected.push(pool[idx]);
-      }
+    for (const accKey of state.accessoryIds) {
+      const piece = getSlotPiece(accKey, 'accessory');
+      if (piece) selected.push(piece);
     }
   }
 
@@ -568,31 +541,6 @@ function renderPackingList() {
   }).join('');
 }
 
-function attachSwipeGestures() {
-  document.querySelectorAll('.garment-layer').forEach((layer) => {
-    let startX = 0;
-    let startY = 0;
-
-    layer.addEventListener('touchstart', (e) => {
-      const touch = e.changedTouches?.[0];
-      if (!touch) return;
-      startX = touch.clientX;
-      startY = touch.clientY;
-    }, { passive: true });
-
-    layer.addEventListener('touchend', (e) => {
-      const touch = e.changedTouches?.[0];
-      if (!touch) return;
-      const dx = touch.clientX - startX;
-      const dy = touch.clientY - startY;
-      if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy)) {
-        const slotKey = layer.dataset.slotKey;
-        if (slotKey) stepSlot(slotKey, dx < 0 ? 1 : -1);
-      }
-    }, { passive: true });
-  });
-}
-
 function resetAddModalState() {
   const nameInput = document.getElementById('item-name');
   const photoInput = document.getElementById('item-photo-input');
@@ -617,7 +565,6 @@ async function init() {
     console.error('Failed to load database:', err);
   }
   renderShuffleDeck();
-  attachSwipeGestures();
   renderCloset();
   renderOutfits();
   renderPackingList();
@@ -634,18 +581,10 @@ document.querySelectorAll('.nav-btn').forEach((btn) => {
 
 document.getElementById('btn-shuffle')?.addEventListener('click', shuffleUnlocked);
 document.getElementById('shuffle-vibe-filter')?.addEventListener('change', renderShuffleDeck);
+document.getElementById('toggle-outerwear')?.addEventListener('change', renderShuffleDeck);
+document.getElementById('toggle-accessory')?.addEventListener('change', renderShuffleDeck);
 
-document.getElementById('toggle-outerwear')?.addEventListener('change', () => {
-  renderShuffleDeck();
-  attachSwipeGestures();
-});
-
-document.getElementById('toggle-accessory')?.addEventListener('change', () => {
-  renderShuffleDeck();
-  attachSwipeGestures();
-});
-
-document.getElementById('flatlay-stage')?.addEventListener('click', (e) => {
+document.getElementById('slot-control-list')?.addEventListener('click', (e) => {
   const inlineAddBtn = e.target.closest('[data-inline-add]');
   if (inlineAddBtn) {
     e.preventDefault();
@@ -665,7 +604,6 @@ document.getElementById('flatlay-stage')?.addEventListener('click', (e) => {
       state.locked[newKey] = false;
     }
     renderShuffleDeck();
-    attachSwipeGestures();
     return;
   }
 
@@ -693,7 +631,6 @@ document.getElementById('flatlay-stage')?.addEventListener('click', (e) => {
     delete state.indices[slotKey];
     delete state.locked[slotKey];
     renderShuffleDeck();
-    attachSwipeGestures();
     return;
   }
 
