@@ -11,7 +11,7 @@
 <body>
   <header class="topbar">
     <div class="brand-wrap">
-      <h1>PocketCloset v16</h1>
+      <h1>PocketCloset v17</h1>
     </div>
     <div class="topbar-actions">
       <button type="button" id="btn-export" class="pill-chip" title="Export Backup">
@@ -55,12 +55,13 @@
         </div>
       </div>
 
-      <!-- TWO-COLUMN DOTTED FLAT-LAY COLLAGE -->
-      <div class="collage-board" id="collage-board">
-        <div id="collage-left" class="collage-left"></div>
+      <!-- FLAT-LAY COLLAGE (CORE STACK WHEN UNCHECKED, TWO-COLUMN WHEN LAYERS/ACCS ACTIVE) -->
+      <div class="collage-board core-only" id="collage-board">
+        <div id="collage-left" class="collage-left hidden"></div>
         <div id="collage-right" class="collage-right">
           <div class="collage-piece collage-top" id="collage-top"></div>
           <div class="collage-piece collage-bottom" id="collage-bottom"></div>
+          <div class="collage-piece collage-core-shoes" id="collage-core-shoes"></div>
         </div>
       </div>
 
