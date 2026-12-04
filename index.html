@@ -11,12 +11,20 @@
 <body>
   <header class="topbar">
     <div class="brand-wrap">
-      <h1>PocketCloset v11</h1>
+      <h1>PocketCloset v12</h1>
     </div>
     <div class="topbar-actions">
-      <button type="button" id="btn-export" class="pill-chip" title="Export Backup">↓ Backup</button>
+      <button type="button" id="btn-export" class="pill-chip" title="Export Backup">
+        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14" />
+        </svg>
+        <span>Backup</span>
+      </button>
       <label class="pill-chip" title="Restore Backup">
-        ↑ Restore
+        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 15V4m0 0-4 4m4-4 4 4M5 19h14" />
+        </svg>
+        <span>Restore</span>
         <input id="import-file" type="file" accept=".json,application/json" hidden />
       </label>
     </div>
@@ -35,68 +43,107 @@
           <option value="date">Date Night</option>
         </select>
 
-        <label class="layer-toggle">
-          <input type="checkbox" id="toggle-outerwear" />
-          <span>+ Layer</span>
-        </label>
+        <div class="toolbar-toggles">
+          <label class="layer-toggle">
+            <input type="checkbox" id="toggle-outerwear" />
+            <span>Layers</span>
+          </label>
+          <label class="layer-toggle">
+            <input type="checkbox" id="toggle-accessory" />
+            <span>Accessory</span>
+          </label>
+        </div>
+      </div>
+
+      <div id="layer-controls" class="layer-controls hidden">
+        <span class="subtle-note">Side-by-side layers active</span>
+        <button type="button" id="btn-add-layer" class="pill-chip">
+          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          <span>Add Layer</span>
+        </button>
       </div>
 
       <div class="flatlay-stage" id="flatlay-stage">
-        <!-- Optional Outerwear Layer -->
-        <div class="garment-layer layer-outerwear" id="slot-outerwear" data-slot="outerwear" style="display: none;">
-          <button type="button" class="lock-btn" data-lock="outerwear" aria-label="Lock outerwear">🔓</button>
-          <button type="button" class="step-btn prev" data-step="outerwear" data-dir="-1" aria-label="Previous outerwear">‹</button>
-          <div class="garment-preview" id="preview-outerwear"></div>
-          <button type="button" class="step-btn next" data-step="outerwear" data-dir="1" aria-label="Next outerwear">›</button>
+        <div id="core-stack" class="core-stack">
+          <!-- Top -->
+          <div class="garment-layer layer-top" id="slot-top" data-slot-key="top" data-category="top">
+            <button type="button" class="lock-btn" data-lock-key="top" aria-label="Lock top" title="Lock piece"></button>
+            <button type="button" class="step-btn prev" data-step-key="top" data-dir="-1" aria-label="Previous top">
+              <svg class="ui-icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
+            </button>
+            <div class="garment-preview" id="preview-top"></div>
+            <button type="button" class="step-btn next" data-step-key="top" data-dir="1" aria-label="Next top">
+              <svg class="ui-icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+            </button>
+          </div>
+
+          <!-- Bottom -->
+          <div class="garment-layer layer-bottom" id="slot-bottom" data-slot-key="bottom" data-category="bottom">
+            <button type="button" class="lock-btn" data-lock-key="bottom" aria-label="Lock bottom" title="Lock piece"></button>
+            <button type="button" class="step-btn prev" data-step-key="bottom" data-dir="-1" aria-label="Previous bottom">
+              <svg class="ui-icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
+            </button>
+            <div class="garment-preview" id="preview-bottom"></div>
+            <button type="button" class="step-btn next" data-step-key="bottom" data-dir="1" aria-label="Next bottom">
+              <svg class="ui-icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+            </button>
+          </div>
+
+          <!-- Shoes -->
+          <div class="garment-layer layer-shoes" id="slot-shoes" data-slot-key="shoes" data-category="shoes">
+            <button type="button" class="lock-btn" data-lock-key="shoes" aria-label="Lock shoes" title="Lock piece"></button>
+            <button type="button" class="step-btn prev" data-step-key="shoes" data-dir="-1" aria-label="Previous shoes">
+              <svg class="ui-icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
+            </button>
+            <div class="garment-preview" id="preview-shoes"></div>
+            <button type="button" class="step-btn next" data-step-key="shoes" data-dir="1" aria-label="Next shoes">
+              <svg class="ui-icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+            </button>
+          </div>
         </div>
 
-        <!-- Top -->
-        <div class="garment-layer layer-top" id="slot-top" data-slot="top">
-          <button type="button" class="lock-btn" data-lock="top" aria-label="Lock top">🔓</button>
-          <button type="button" class="step-btn prev" data-step="top" data-dir="-1" aria-label="Previous top">‹</button>
-          <div class="garment-preview" id="preview-top"></div>
-          <button type="button" class="step-btn next" data-step="top" data-dir="1" aria-label="Next top">›</button>
-        </div>
+        <!-- Side Layer Column (Outerwear / Extra Layers) -->
+        <div id="side-layers" class="side-layers hidden"></div>
+      </div>
 
-        <!-- Bottom -->
-        <div class="garment-layer layer-bottom" id="slot-bottom" data-slot="bottom">
-          <button type="button" class="lock-btn" data-lock="bottom" aria-label="Lock bottom">🔓</button>
-          <button type="button" class="step-btn prev" data-step="bottom" data-dir="-1" aria-label="Previous bottom">‹</button>
-          <div class="garment-preview" id="preview-bottom"></div>
-          <button type="button" class="step-btn next" data-step="bottom" data-dir="1" aria-label="Next bottom">›</button>
-        </div>
-
-        <!-- Shoes -->
-        <div class="garment-layer layer-shoes" id="slot-shoes" data-slot="shoes">
-          <button type="button" class="lock-btn" data-lock="shoes" aria-label="Lock shoes">🔓</button>
-          <button type="button" class="step-btn prev" data-step="shoes" data-dir="-1" aria-label="Previous shoes">‹</button>
-          <div class="garment-preview" id="preview-shoes"></div>
-          <button type="button" class="step-btn next" data-step="shoes" data-dir="1" aria-label="Next shoes">›</button>
+      <!-- Optional Separate Accessory Slot -->
+      <div id="accessory-tray" class="accessory-tray hidden">
+        <div class="garment-layer layer-accessory" id="slot-accessory" data-slot-key="accessory" data-category="accessory">
+          <span class="slot-tag">Accessory</span>
+          <button type="button" class="lock-btn" data-lock-key="accessory" aria-label="Lock accessory" title="Lock piece"></button>
+          <button type="button" class="step-btn prev" data-step-key="accessory" data-dir="-1" aria-label="Previous accessory">
+            <svg class="ui-icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
+          </button>
+          <div class="garment-preview" id="preview-accessory"></div>
+          <button type="button" class="step-btn next" data-step-key="accessory" data-dir="1" aria-label="Next accessory">
+            <svg class="ui-icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+          </button>
         </div>
       </div>
 
       <!-- Subtle Active Outfit Caption -->
-      <div class="outfit-caption" id="outfit-caption">
-        <span id="name-outerwear" class="caption-part" style="display:none;">—</span>
-        <span id="name-top" class="caption-part">—</span>
-        <span class="caption-dot">·</span>
-        <span id="name-bottom" class="caption-part">—</span>
-        <span class="caption-dot">·</span>
-        <span id="name-shoes" class="caption-part">—</span>
-      </div>
+      <div class="outfit-caption" id="outfit-caption"></div>
 
       <!-- Floating Editorial Action Pill -->
       <div class="floating-dock">
         <button type="button" id="btn-shuffle" class="dock-btn primary">
-          <span class="dock-icon">⇄</span>
+          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5" />
+          </svg>
           <span>Shuffle Fit</span>
         </button>
         <button type="button" id="btn-save-outfit" class="dock-btn">
-          <span class="dock-icon">♥</span>
+          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 20.5s-7.5-4.7-7.5-10.3A4.2 4.2 0 0 1 12 6.8a4.2 4.2 0 0 1 7.5 3.4c0 5.6-7.5 10.3-7.5 10.3Z" />
+          </svg>
           <span>Save</span>
         </button>
         <button type="button" id="btn-wear-today" class="dock-btn">
-          <span class="dock-icon">✓</span>
+          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m5 12.5 4.5 4.5L19 7" />
+          </svg>
           <span>Wear</span>
         </button>
       </div>
@@ -111,6 +158,7 @@
           <option value="top">Tops</option>
           <option value="bottom">Bottoms</option>
           <option value="shoes">Shoes</option>
+          <option value="accessory">Accessories</option>
         </select>
         <button type="button" id="btn-open-add" class="add-piece-btn">+ Add Piece</button>
       </div>
@@ -143,7 +191,9 @@
     <div class="modal-card">
       <div class="modal-head">
         <h3>Add Clothing Piece</h3>
-        <button type="button" id="btn-close-add" class="close-modal-btn" aria-label="Close modal">✕</button>
+        <button type="button" id="btn-close-add" class="close-modal-btn" aria-label="Close modal">
+          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
       </div>
 
       <label class="photo-dropzone" for="item-photo-input">
@@ -156,8 +206,18 @@
       </label>
 
       <div id="bg-actions" class="bg-actions hidden">
-        <button type="button" id="btn-remove-bg" class="pill-chip">✦ Remove BG</button>
-        <button type="button" id="btn-keep-original" class="pill-chip">↩ Keep Original</button>
+        <button type="button" id="btn-remove-bg" class="pill-chip">
+          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m12 3 1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3Zm6.5 12 1 2.2L22 18l-2.5.8-1 2.2-1-2.2L15 18l2.5-.8 1-2.2Z" />
+          </svg>
+          <span>Remove BG</span>
+        </button>
+        <button type="button" id="btn-keep-original" class="pill-chip">
+          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 14 4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3" />
+          </svg>
+          <span>Keep Original</span>
+        </button>
       </div>
 
       <div id="processing-status" class="status-banner hidden"></div>
@@ -175,6 +235,7 @@
             <option value="bottom">Bottom</option>
             <option value="shoes">Shoes</option>
             <option value="outerwear">Outerwear</option>
+            <option value="accessory">Accessory</option>
           </select>
         </div>
 
@@ -197,19 +258,30 @@
   <!-- BOTTOM NAVIGATION -->
   <nav class="bottom-nav">
     <button type="button" class="nav-btn active" data-tab="shuffle">
-      <span class="nav-icon">⚄</span>
+      <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="4" y="4" width="16" height="16" rx="4" />
+        <circle cx="9" cy="9" r="1.2" fill="currentColor" stroke="none" />
+        <circle cx="15" cy="15" r="1.2" fill="currentColor" stroke="none" />
+        <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none" />
+      </svg>
       <span>Shuffle</span>
     </button>
     <button type="button" class="nav-btn" data-tab="closet">
-      <span class="nav-icon">👕</span>
+      <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M8 5.5a4 4 0 0 1 8 0c0 2-1.5 3.1-4 4.2V12l8 4.8v2.2H4v-2.2L12 12" />
+      </svg>
       <span>Closet</span>
     </button>
     <button type="button" class="nav-btn" data-tab="outfits">
-      <span class="nav-icon">✦</span>
+      <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 3l2.2 4.8L19 10l-4.8 2.2L12 17l-2.2-4.8L5 10l4.8-2.2L12 3Z" />
+      </svg>
       <span>Outfits</span>
     </button>
     <button type="button" class="nav-btn" data-tab="pack">
-      <span class="nav-icon">🧳</span>
+      <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M6 7h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Zm3 3v8m6-8v8" />
+      </svg>
       <span>Pack</span>
     </button>
   </nav>
