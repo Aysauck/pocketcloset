@@ -176,14 +176,13 @@ body {
   margin: 0;
 }
 
-/* FLAT-LAY COLLAGE */
+/* COMPACT HIGH-FILL FLAT-LAY COLLAGE */
 .collage-board {
   display: grid;
-  grid-template-columns: 0.92fr 1.08fr;
-  gap: 8px;
+  grid-template-columns: 0.94fr 1.06fr;
+  gap: 4px;
   align-items: center;
-  min-height: 236px;
-  padding: 10px;
+  padding: 6px 8px;
   border-radius: 20px;
   border: 1px solid var(--border-subtle);
   background-color: #FAF8F4;
@@ -193,22 +192,26 @@ body {
 
 .collage-board.core-only {
   grid-template-columns: 1fr;
+  padding: 6px 10px;
 }
 
 .collage-board.core-only .collage-right {
   width: 100%;
+  gap: 2px;
 }
 
 .collage-board.core-only .collage-top {
-  height: 92px;
+  height: 104px;
 }
 
 .collage-board.core-only .collage-bottom {
-  height: 112px;
+  height: 138px;
+  margin-top: -6px;
 }
 
 .collage-board.core-only .collage-core-shoes {
-  height: 62px;
+  height: 76px;
+  margin-top: -6px;
 }
 
 .collage-left {
@@ -216,8 +219,7 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-height: 214px;
+  gap: 2px;
 }
 
 .collage-right {
@@ -225,8 +227,7 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  min-height: 214px;
+  gap: 2px;
 }
 
 .collage-piece {
@@ -237,24 +238,27 @@ body {
 }
 
 .collage-top {
-  height: 82px;
+  height: 96px;
 }
 
 .collage-bottom {
-  height: 126px;
+  height: 146px;
+  margin-top: -4px;
 }
 
 .collage-side {
-  height: 54px;
+  height: 74px;
 }
 
 .collage-board.compact-left .collage-side {
-  height: 42px;
+  height: 58px;
 }
 
 .collage-piece img {
   max-width: 100%;
   max-height: 100%;
+  width: auto;
+  height: 100%;
   object-fit: contain;
   mix-blend-mode: multiply;
   filter: var(--shadow-garment);
