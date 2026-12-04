@@ -23,4 +23,4 @@ An offline-first mobile Progressive Web App (PWA) for outfit shuffling, flat-lay
 
 1. Push `index.html`, `style.css`, `app.js`, `db.js`, `manifest.json`, and `sw.js` to your repository branch.
 2. Open **Settings → Pages** in GitHub and select your deploy branch and root folder (`/ (root)`).
-3. Visit your published `https://<username>.github.io/<repo>/` URL on mobile or desktop.
+3. Visit your published `https://aysauck.github.io/pocketcloset/` URL on mobile or desktop.
