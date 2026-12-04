@@ -76,6 +76,11 @@ body {
   background: var(--bg-pill);
 }
 
+.pill-chip:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 /* MAIN LAYOUT */
 .app-shell {
   max-width: 520px;
@@ -620,7 +625,7 @@ body {
   background: var(--bg-studio);
   border: 1.5px dashed rgba(24, 24, 27, 0.18);
   border-radius: 16px;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
   cursor: pointer;
   overflow: hidden;
   padding: 10px;
@@ -653,6 +658,12 @@ body {
   font-size: 1.2rem;
   font-weight: 600;
   color: var(--ink-primary);
+}
+
+.bg-actions {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
 }
 
 .status-banner {
