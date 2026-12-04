@@ -1,6 +1,6 @@
 import { getAll, putRecord, deleteRecord, exportBackupJSON, importBackupJSON } from './db.js';
 
-const APP_VERSION = 'v17';
+const APP_VERSION = 'v18';
 const BG_REMOVAL_ESM_URL = 'https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm';
 
 const LOCK_ICON_SVG = `
