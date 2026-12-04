@@ -1,6 +1,6 @@
 import { getAll, putRecord, deleteRecord, exportBackupJSON, importBackupJSON } from './db.js';
 
-const APP_VERSION = 'v18';
+const APP_VERSION = 'v19';
 const BG_REMOVAL_ESM_URL = 'https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm';
 
 const LOCK_ICON_SVG = `
@@ -46,6 +46,7 @@ let outfits = [];
 let tripOutfitIds = new Set(JSON.parse(localStorage.getItem('tripOutfitIds') || '[]'));
 let packedItemIds = new Set(JSON.parse(localStorage.getItem('packedItemIds') || '[]'));
 let removeBgModulePromise = null;
+const trimmedImageCache = new Map();
 
 const CORE_SLOTS = ['top', 'bottom', 'shoes'];
 const state = {
@@ -172,8 +173,69 @@ function hasAlphaTransparency(img) {
   return transparentPixels / Math.max(1, totalPixels) > 0.02;
 }
 
+function trimTransparentBounds(dataUrl, alphaThreshold = 20, pad = 2) {
+  if (!dataUrl || typeof dataUrl !== 'string') return Promise.resolve(dataUrl);
+  if (trimmedImageCache.has(dataUrl)) {
+    return Promise.resolve(trimmedImageCache.get(dataUrl));
+  }
+
+  return loadImage(dataUrl)
+    .then((img) => {
+      const w = img.width || 1;
+      const h = img.height || 1;
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+
+      const { data } = ctx.getImageData(0, 0, w, h);
+      let top = h;
+      let left = w;
+      let right = -1;
+      let bottom = -1;
+
+      for (let y = 0; y < h; y += 1) {
+        const rowOffset = y * w * 4;
+        for (let x = 0; x < w; x += 1) {
+          const alpha = data[rowOffset + x * 4 + 3];
+          if (alpha > alphaThreshold) {
+            if (x < left) left = x;
+            if (x > right) right = x;
+            if (y < top) top = y;
+            if (y > bottom) bottom = y;
+          }
+        }
+      }
+
+      if (right < left || bottom < top) {
+        trimmedImageCache.set(dataUrl, dataUrl);
+        return dataUrl;
+      }
+
+      const cropLeft = Math.max(0, left - pad);
+      const cropTop = Math.max(0, top - pad);
+      const cropRight = Math.min(w - 1, right + pad);
+      const cropBottom = Math.min(h - 1, bottom + pad);
+      const cropW = cropRight - cropLeft + 1;
+      const cropH = cropBottom - cropTop + 1;
+
+      const outCanvas = document.createElement('canvas');
+      outCanvas.width = cropW;
+      outCanvas.height = cropH;
+      const outCtx = outCanvas.getContext('2d');
+      outCtx.drawImage(img, cropLeft, cropTop, cropW, cropH, 0, 0, cropW, cropH);
+
+      const trimmedUrl = outCanvas.toDataURL('image/png');
+      trimmedImageCache.set(dataUrl, trimmedUrl);
+      return trimmedUrl;
+    })
+    .catch(() => dataUrl);
+}
+
 async function resizeDataUrlToPng(dataUrl, maxDim = 600) {
-  const img = await loadImage(dataUrl);
+  const trimmed = await trimTransparentBounds(dataUrl);
+  const img = await loadImage(trimmed);
   const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(img.width * scale));
@@ -195,9 +257,13 @@ async function prepareClothingImage(file, maxDim = 600) {
   ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
   const alreadyTransparent = file.type === 'image/png' && hasAlphaTransparency(img);
-  const dataUrl = file.type === 'image/png'
+  let dataUrl = file.type === 'image/png'
     ? canvas.toDataURL('image/png')
     : canvas.toDataURL('image/jpeg', 0.82);
+
+  if (alreadyTransparent) {
+    dataUrl = await trimTransparentBounds(dataUrl);
+  }
 
   return { dataUrl, alreadyTransparent };
 }
@@ -239,7 +305,7 @@ async function runBackgroundRemoval(sourceDataUrl) {
     const previewImg = document.getElementById('item-preview-img');
     if (previewImg) previewImg.src = state.pendingDataUrl;
 
-    setStatusText('Background removed — PNG cutout ready!', true);
+    setStatusText('Background removed & trimmed — PNG cutout ready!', true);
   } catch (err) {
     console.error('Background removal failed:', err);
     setStatusText(`Auto BG removal skipped (${err?.message || 'error'}). Original photo kept.`, true);
@@ -265,7 +331,21 @@ function renderPieceHtml(piece, emptyLabel) {
   if (!piece) {
     return `<span class="collage-empty">${emptyLabel}</span>`;
   }
-  return `<img src="${piece.image}" alt="${piece.name}" />`;
+  const cachedSrc = trimmedImageCache.get(piece.image) || piece.image;
+  return `<img src="${cachedSrc}" alt="${piece.name}" data-trim-src="${piece.image}" />`;
+}
+
+async function hydrateCollageTrims(container) {
+  if (!container) return;
+  const imgs = [...container.querySelectorAll('img[data-trim-src]')];
+  for (const imgEl of imgs) {
+    const rawSrc = imgEl.dataset.trimSrc;
+    if (!rawSrc || trimmedImageCache.has(rawSrc)) continue;
+    const trimmed = await trimTransparentBounds(rawSrc);
+    if (imgEl.isConnected && imgEl.dataset.trimSrc === rawSrc && trimmed !== rawSrc) {
+      imgEl.src = trimmed;
+    }
+  }
 }
 
 function renderSlotRowHtml({ slotKey, roleLabel, piece, emptyLabel, canRemove = false, slotKind = '' }) {
@@ -384,6 +464,8 @@ function renderShuffleDeck() {
     setHidden(coreShoesEl, true);
     if (coreShoesEl) coreShoesEl.innerHTML = '';
   }
+
+  hydrateCollageTrims(boardEl);
 
   const listEl = document.getElementById('slot-control-list');
   if (listEl) {
@@ -729,7 +811,7 @@ document.getElementById('item-photo-input')?.addEventListener('change', async (e
     if (alreadyTransparent) {
       state.isProcessingBg = false;
       updateModalActionStates();
-      setStatusText('Transparent PNG detected — kept existing cutout.', true);
+      setStatusText('Transparent PNG detected & trimmed.', true);
       return;
     }
 
