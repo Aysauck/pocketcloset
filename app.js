@@ -1,6 +1,6 @@
 import { getAll, putRecord, deleteRecord, exportBackupJSON, importBackupJSON } from './db.js';
 
-const APP_VERSION = 'v7';
+const APP_VERSION = 'v8';
 
 let items = [];
 let outfits = [];
@@ -170,7 +170,7 @@ function renderCloset() {
   grid.innerHTML = filtered.length
     ? filtered.map((it) => `
       <div class="closet-item">
-        <button class="delete-item-btn" data-del-item="${it.id}" aria-label="Delete ${it.name}">✕</button>
+        <button type="button" class="delete-item-btn" data-del-item="${it.id}" aria-label="Delete ${it.name}">✕</button>
         <img src="${it.image}" alt="${it.name}" />
         <div class="item-title">${it.name}</div>
         <div class="item-meta">${it.category} · ${it.wears || 0}×</div>
@@ -200,7 +200,7 @@ function renderOutfits() {
             ${isTrip ? '<span class="trip-badge">✓ Trip</span>' : ''}
             ${pieceObjs.map((p) => p.name).join(' + ')}
           </span>
-          <button class="icon-btn" data-del-outfit="${o.id}">Delete</button>
+          <button type="button" class="icon-btn" data-del-outfit="${o.id}">Delete</button>
         </div>
       </div>
     `;
