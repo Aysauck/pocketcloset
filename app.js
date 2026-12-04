@@ -1,6 +1,6 @@
 import { getAll, putRecord, deleteRecord, exportBackupJSON, importBackupJSON } from './db.js';
 
-const APP_VERSION = 'v8';
+const APP_VERSION = 'v10';
 
 let items = [];
 let outfits = [];
